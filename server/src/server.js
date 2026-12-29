@@ -11,6 +11,12 @@ async function startServer() {
       console.log(`Sweety API server running on http://localhost:${env.port}`);
     });
 
+    server.on('error', async (err) => {
+      console.error('Server failed to listen:', err.message);
+      await prisma.$disconnect();
+      process.exit(1);
+    });
+
     const shutdown = async () => {
       server.close(async () => {
         await prisma.$disconnect();
