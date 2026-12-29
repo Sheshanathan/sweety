@@ -1,0 +1,89 @@
+const request = require('supertest');
+const bcrypt = require('bcrypt');
+const app = require('../src/app');
+const { prisma, resetTestDb, disconnectTestDb } = require('./helpers/testDb');
+
+beforeEach(async () => {
+  await resetTestDb();
+});
+
+afterAll(async () => {
+  await disconnectTestDb();
+});
+
+describe('Authentication API', () => {
+  const validUser = {
+    name: 'Alice Walker',
+    email: 'alice@example.com',
+    password: 'Password@123',
+  };
+
+  test('POST /api/auth/register creates user, hashes password, and omits password from response', async () => {
+    const res = await request(app).post('/api/auth/register').send(validUser);
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.token).toBeTruthy();
+    expect(res.body.data.user.email).toBe(validUser.email);
+    expect(res.body.data.user.password).toBeUndefined();
+
+    const dbUser = await prisma.user.findUnique({ where: { email: validUser.email } });
+    expect(dbUser).not.toBeNull();
+    expect(dbUser.password).not.toBe(validUser.password);
+    const matches = await bcrypt.compare(validUser.password, dbUser.password);
+    expect(matches).toBe(true);
+  });
+
+  test('POST /api/auth/register rejects duplicate email', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+    const res = await request(app).post('/api/auth/register').send(validUser);
+
+    expect(res.status).toBe(409);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/already exists/i);
+  });
+
+  test('POST /api/auth/login succeeds with valid credentials', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: validUser.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.token).toBeTruthy();
+    expect(res.body.data.user.password).toBeUndefined();
+  });
+
+  test('POST /api/auth/login rejects incorrect password', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: 'WrongPassword@1' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/invalid email or password/i);
+  });
+
+  test('GET /api/auth/me requires authentication token', async () => {
+    const res = await request(app).get('/api/auth/me');
+
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('GET /api/auth/me returns authenticated user profile', async () => {
+    const reg = await request(app).post('/api/auth/register').send(validUser);
+    const token = reg.body.data.token;
+
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.user.email).toBe(validUser.email);
+    expect(res.body.data.user.password).toBeUndefined();
+  });
+});
