@@ -1,0 +1,111 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const env = require('../config/env');
+const prisma = require('../config/prisma');
+const AppError = require('../utils/errors');
+
+const BCRYPT_ROUNDS = 10;
+
+function sanitizeUser(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
+
+function signToken(userId) {
+  return jwt.sign({ userId }, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+  });
+}
+
+async function registerUser({ name, email, password }) {
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+
+  if (existing) {
+    throw new AppError('An account with this email already exists.', 409);
+  }
+
+  const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+  try {
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    const token = signToken(user.id);
+    return {
+      user: sanitizeUser(user),
+      token,
+    };
+  } catch (err) {
+    if (err && err.code === 'P2002') {
+      throw new AppError('An account with this email already exists.', 409);
+    }
+    throw err;
+  }
+}
+
+async function loginUser({ email, password }) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    throw new AppError('Invalid email or password.', 401);
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    throw new AppError('Invalid email or password.', 401);
+  }
+
+  const token = signToken(user.id);
+  return {
+    user: sanitizeUser(user),
+    token,
+  };
+}
+
+async function getCurrentUser(userId) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError('User account not found.', 404);
+  }
+
+  return sanitizeUser(user);
+}
+
+module.exports = {
+  registerUser,
+  loginUser,
+  getCurrentUser,
+  sanitizeUser,
+};
