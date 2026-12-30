@@ -117,6 +117,21 @@ function validateReportDateQuery(rawDate) {
   return dateStr;
 }
 
+function parsePositiveIntParam(raw, label) {
+  if (raw === undefined || raw === null || raw === '') {
+    return undefined;
+  }
+  const str = String(raw).trim();
+  if (!/^\d+$/.test(str)) {
+    throw new AppError(`Invalid ${label} query parameter.`, 400);
+  }
+  const num = Number(str);
+  if (!Number.isSafeInteger(num) || num < 1) {
+    throw new AppError(`Invalid ${label} query parameter.`, 400);
+  }
+  return num;
+}
+
 module.exports = {
   validateUuid,
   validateDateField,
@@ -125,4 +140,5 @@ module.exports = {
   validateCreateReading,
   validateUpdateReading,
   validateReportDateQuery,
+  parsePositiveIntParam,
 };

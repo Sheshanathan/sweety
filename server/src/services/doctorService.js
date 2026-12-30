@@ -4,6 +4,8 @@ const { getTodayDateString, parseDateToUTC } = require('../utils/date');
 const { getDailyReport, getMonthToDateReport, getMonthlyReport } = require('./reportService');
 const { listReadings } = require('./readingService');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 async function assertDoctorPatientAccess(doctorId, patientId) {
   const assignment = await prisma.doctorPatient.findUnique({
     where: {
@@ -80,6 +82,9 @@ async function assignPatientByEmail(doctorId, rawEmail) {
   if (!email) {
     throw new AppError('Please enter the patient email address.', 400);
   }
+  if (!EMAIL_REGEX.test(email)) {
+    throw new AppError('Please enter a valid email address.', 400);
+  }
 
   const patient = await prisma.user.findUnique({
     where: { email },
@@ -129,23 +134,16 @@ async function assignPatientByEmail(doctorId, rawEmail) {
 }
 
 async function unassignPatient(doctorId, patientId) {
-  const existing = await prisma.doctorPatient.findUnique({
+  const deleted = await prisma.doctorPatient.deleteMany({
     where: {
-      unique_doctor_patient: {
-        doctorId,
-        patientId,
-      },
+      doctorId,
+      patientId,
     },
-    select: { id: true },
   });
 
-  if (!existing) {
+  if (deleted.count === 0) {
     throw new AppError('Patient is not assigned to your account.', 404);
   }
-
-  await prisma.doctorPatient.delete({
-    where: { id: existing.id },
-  });
 
   return { patientId };
 }

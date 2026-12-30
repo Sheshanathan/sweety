@@ -110,8 +110,6 @@ async function listReadings(userId, filters = {}) {
   const page = hasPagination ? Math.max(1, filters.page || 1) : 1;
   const limit = hasPagination ? Math.min(100, Math.max(1, filters.limit || 20)) : undefined;
 
-  const total = await prisma.reading.count({ where });
-
   const queryOptions = {
     where,
     orderBy: [{ date: orderDir }, { slot: 'asc' }],
@@ -122,7 +120,10 @@ async function listReadings(userId, filters = {}) {
     queryOptions.take = limit;
   }
 
-  const readings = await prisma.reading.findMany(queryOptions);
+  const [total, readings] = await Promise.all([
+    prisma.reading.count({ where }),
+    prisma.reading.findMany(queryOptions),
+  ]);
   const sorted = sortReadingsByDateAndSlot(readings, orderDir).map(serializeReading);
 
   const meta = {
@@ -221,21 +222,16 @@ async function updateReading(userId, readingId, updates) {
 }
 
 async function deleteReading(userId, readingId) {
-  const existing = await prisma.reading.findFirst({
+  const deleted = await prisma.reading.deleteMany({
     where: {
       id: readingId,
       userId,
     },
-    select: { id: true },
   });
 
-  if (!existing) {
+  if (deleted.count === 0) {
     throw new AppError('Reading not found.', 404);
   }
-
-  await prisma.reading.delete({
-    where: { id: readingId },
-  });
 
   await invalidateUserReports(userId);
   return { id: readingId };

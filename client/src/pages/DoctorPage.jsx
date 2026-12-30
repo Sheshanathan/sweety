@@ -12,6 +12,7 @@ import api, { getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
+import GlucoseChartTooltip from '../components/GlucoseChartTooltip';
 import {
   getTodayDateString,
   formatReadableDate,
@@ -219,7 +220,7 @@ export default function DoctorPage() {
         </div>
       )}
 
-      <div className="dashboard-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.8fr)' }}>
+      <div className="doctor-grid">
         <section className="card">
           <div className="card-header">
             <div>
@@ -324,7 +325,7 @@ export default function DoctorPage() {
                 </div>
               </div>
 
-              <div className="reports-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+              <div className="reports-grid-compact">
                 <ReportSummaryBox title="Daily" report={dailyReport} />
                 <ReportSummaryBox title="Month-to-Date" report={mtdReport} />
                 <ReportSummaryBox title="Previous Month" report={monthlyReport} />
@@ -356,7 +357,7 @@ export default function DoctorPage() {
                           domain={['dataMin - 15', 'dataMax + 15']}
                           tick={{ fontSize: 12, fill: '#64748b' }}
                         />
-                        <Tooltip />
+                        <Tooltip content={<GlucoseChartTooltip />} />
                         <Area
                           type="monotone"
                           dataKey="average"

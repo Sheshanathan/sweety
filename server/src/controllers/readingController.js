@@ -6,6 +6,7 @@ const {
   validateUuid,
   validateCreateReading,
   validateUpdateReading,
+  parsePositiveIntParam,
 } = require('../validators/readingValidator');
 const {
   createReading,
@@ -14,17 +15,6 @@ const {
   updateReading,
   deleteReading,
 } = require('../services/readingService');
-
-function parsePositiveInt(raw, label) {
-  if (raw === undefined || raw === null || raw === '') {
-    return undefined;
-  }
-  const num = Number(raw);
-  if (!Number.isInteger(num) || num < 1) {
-    throw new AppError(`Invalid ${label} query parameter.`, 400);
-  }
-  return num;
-}
 
 async function create(req, res) {
   const input = validateCreateReading(req.body);
@@ -75,8 +65,8 @@ async function list(req, res) {
     filters.sort = String(req.query.sort).toLowerCase() === 'asc' ? 'asc' : 'desc';
   }
 
-  const page = parsePositiveInt(req.query.page, 'page');
-  const limit = parsePositiveInt(req.query.limit, 'limit');
+  const page = parsePositiveIntParam(req.query.page, 'page');
+  const limit = parsePositiveIntParam(req.query.limit, 'limit');
   if (page !== undefined) filters.page = page;
   if (limit !== undefined) filters.limit = limit;
 

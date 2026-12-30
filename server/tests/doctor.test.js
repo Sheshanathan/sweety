@@ -98,4 +98,31 @@ describe('Doctor Role API', () => {
       .send({ email: patient.user.email });
     expect(dup.status).toBe(409);
   });
+
+  test('validates patient email format and pagination params', async () => {
+    const doctor = await registerUser({ name: 'Dr. Three', email: 'dr3@example.com', role: 'DOCTOR' });
+    const patient = await registerUser({ name: 'Pat Three', email: 'pat3@example.com' });
+
+    const badEmail = await request(app)
+      .post('/api/doctor/patients')
+      .set('Authorization', `Bearer ${doctor.token}`)
+      .send({ email: 'not-an-email' });
+    expect(badEmail.status).toBe(400);
+    expect(badEmail.body.message).toBe('Please enter a valid email address.');
+
+    await request(app)
+      .post('/api/doctor/patients')
+      .set('Authorization', `Bearer ${doctor.token}`)
+      .send({ email: patient.user.email });
+
+    const badPage = await request(app)
+      .get(`/api/doctor/patients/${patient.user.id}/readings?page=abc`)
+      .set('Authorization', `Bearer ${doctor.token}`);
+    expect(badPage.status).toBe(400);
+
+    const badLimit = await request(app)
+      .get(`/api/doctor/patients/${patient.user.id}/readings?limit=-5`)
+      .set('Authorization', `Bearer ${doctor.token}`);
+    expect(badLimit.status).toBe(400);
+  });
 });

@@ -1,5 +1,5 @@
 const { sendSuccess } = require('../utils/response');
-const { validateUuid, validateReportDateQuery } = require('../validators/readingValidator');
+const { validateUuid, validateReportDateQuery, parsePositiveIntParam } = require('../validators/readingValidator');
 const {
   listAssignedPatients,
   assignPatientByEmail,
@@ -49,8 +49,8 @@ async function monthlyReport(req, res) {
 
 async function patientReadings(req, res) {
   const patientId = validateUuid(req.params.patientId, 'patient ID');
-  const page = req.query.page ? Number(req.query.page) : 1;
-  const limit = req.query.limit ? Number(req.query.limit) : 12;
+  const page = parsePositiveIntParam(req.query.page, 'page') || 1;
+  const limit = parsePositiveIntParam(req.query.limit, 'limit') || 12;
   const data = await getPatientReadings(req.user.id, patientId, { page, limit });
   return sendSuccess(res, 200, 'Patient readings retrieved successfully.', data);
 }
