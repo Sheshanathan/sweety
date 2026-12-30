@@ -50,6 +50,7 @@ describe('PostLoginAnimation', () => {
     const overlay = screen.getByRole('status');
     expect(overlay).toBeInTheDocument();
     expect(screen.getByAltText('Sweety')).toHaveAttribute('src', '/sweety-logo.png');
+    expect(screen.getByText('Preparing your readings…')).toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(2200);
@@ -61,6 +62,13 @@ describe('PostLoginAnimation', () => {
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(sessionStorage.getItem('sweety_post_login_anim')).toBeNull();
+  });
+
+  test('shows doctor-specific caption for doctor accounts', () => {
+    armPostLoginAnimation();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true, user: { role: 'DOCTOR' } });
+    render(<PostLoginAnimation />);
+    expect(screen.getByText('Preparing your patients…')).toBeInTheDocument();
   });
 
   test('respects prefers-reduced-motion and clears flag immediately', () => {

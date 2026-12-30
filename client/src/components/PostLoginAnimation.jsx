@@ -56,7 +56,7 @@ function getArcPoints(hex) {
 }
 
 export default function PostLoginAnimation() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -192,7 +192,9 @@ export default function PostLoginAnimation() {
         />
       </div>
 
-      <p className="pla-caption">Welcome back to Sweety</p>
+      <p className="pla-caption">
+        {user?.role === 'DOCTOR' ? 'Preparing your patients…' : 'Preparing your readings…'}
+      </p>
     </div>
   );
 }
