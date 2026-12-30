@@ -229,7 +229,7 @@ export default function DoctorPage() {
             </div>
           </div>
 
-          <form onSubmit={handleAssignPatient} style={{ display: 'flex', gap: 8, marginBottom: 14 }} noValidate>
+          <form onSubmit={handleAssignPatient} className="assign-form" noValidate>
             <input
               type="email"
               className={`form-input ${assignError ? 'has-error' : ''}`}
