@@ -89,11 +89,42 @@ async function seed() {
     where: { email },
     update: {
       name: 'Sweety Demo',
+      role: 'PATIENT',
     },
     create: {
       name: 'Sweety Demo',
       email,
       password: hashedPassword,
+      role: 'PATIENT',
+    },
+  });
+
+  const doctorEmail = 'doctor@sweety.com';
+  const doctorUser = await prisma.user.upsert({
+    where: { email: doctorEmail },
+    update: {
+      name: 'Dr. Sweety Care',
+      role: 'DOCTOR',
+    },
+    create: {
+      name: 'Dr. Sweety Care',
+      email: doctorEmail,
+      password: hashedPassword,
+      role: 'DOCTOR',
+    },
+  });
+
+  await prisma.doctorPatient.upsert({
+    where: {
+      unique_doctor_patient: {
+        doctorId: doctorUser.id,
+        patientId: demoUser.id,
+      },
+    },
+    update: {},
+    create: {
+      doctorId: doctorUser.id,
+      patientId: demoUser.id,
     },
   });
 
@@ -115,7 +146,7 @@ async function seed() {
     seededCount += 1;
   }
 
-  console.log(`Seed complete: demo user (${email}) ensured with ${seededCount} sample readings processed.`);
+  console.log(`Seed complete: patient (${email}), doctor (${doctorEmail}) assigned, ${seededCount} sample readings processed.`);
 }
 
 seed()

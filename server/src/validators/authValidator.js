@@ -1,11 +1,13 @@
 const AppError = require('../utils/errors');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ROLES = ['PATIENT', 'DOCTOR'];
 
 function validateRegisterInput(body = {}) {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const password = typeof body.password === 'string' ? body.password : '';
+  const rawRole = typeof body.role === 'string' ? body.role.trim().toUpperCase() : 'PATIENT';
 
   if (!name) {
     throw new AppError('Please enter your name.', 400);
@@ -28,7 +30,11 @@ function validateRegisterInput(body = {}) {
     throw new AppError('Password must be at least 8 characters long.', 400);
   }
 
-  return { name, email, password };
+  if (!ALLOWED_ROLES.includes(rawRole)) {
+    throw new AppError('Please select a valid account role.', 400);
+  }
+
+  return { name, email, password, role: rawRole };
 }
 
 function validateLoginInput(body = {}) {

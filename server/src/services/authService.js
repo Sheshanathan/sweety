@@ -11,18 +11,19 @@ function sanitizeUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role || 'PATIENT',
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };
 }
 
-function signToken(userId) {
-  return jwt.sign({ userId }, env.jwtSecret, {
+function signToken(userId, role) {
+  return jwt.sign({ userId, role }, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn,
   });
 }
 
-async function registerUser({ name, email, password }) {
+async function registerUser({ name, email, password, role = 'PATIENT' }) {
   const existing = await prisma.user.findUnique({
     where: { email },
     select: { id: true },
@@ -40,17 +41,19 @@ async function registerUser({ name, email, password }) {
         name,
         email,
         password: hashedPassword,
+        role,
       },
       select: {
         id: true,
         name: true,
         email: true,
+        role: true,
         createdAt: true,
         updatedAt: true,
       },
     });
 
-    const token = signToken(user.id);
+    const token = signToken(user.id, user.role);
     return {
       user: sanitizeUser(user),
       token,
@@ -77,7 +80,7 @@ async function loginUser({ email, password }) {
     throw new AppError('Invalid email or password.', 401);
   }
 
-  const token = signToken(user.id);
+  const token = signToken(user.id, user.role);
   return {
     user: sanitizeUser(user),
     token,
@@ -91,6 +94,7 @@ async function getCurrentUser(userId) {
       id: true,
       name: true,
       email: true,
+      role: true,
       createdAt: true,
       updatedAt: true,
     },
