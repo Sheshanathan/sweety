@@ -10,6 +10,7 @@ export default function RegisterPage() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState('PATIENT');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -58,8 +59,8 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register(name.trim(), email.trim(), password);
-      navigate('/dashboard', { replace: true });
+      const registeredUser = await register(name.trim(), email.trim(), password, role);
+      navigate(registeredUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', { replace: true });
     } catch (err) {
       setServerError(getApiErrorMessage(err, 'Unable to create your account. Please try again.'));
     } finally {
@@ -162,6 +163,19 @@ export default function RegisterPage() {
                 autoComplete="email"
               />
               {errors.email && <span className="field-error">{errors.email}</span>}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="reg-role">Account type</label>
+              <select
+                id="reg-role"
+                className="form-select"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+              >
+                <option value="PATIENT">Patient — track my readings</option>
+                <option value="DOCTOR">Doctor — view assigned patients&apos; reports</option>
+              </select>
             </div>
 
             <div className="form-group">

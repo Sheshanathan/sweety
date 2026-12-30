@@ -30,6 +30,9 @@ export default function Layout({ children }) {
 
   const closeSidebar = () => setSidebarOpen(false);
 
+  const isDoctor = user?.role === 'DOCTOR';
+  const homePath = isDoctor ? '/doctor' : '/dashboard';
+
   return (
     <div className="app-shell">
       <div
@@ -39,7 +42,7 @@ export default function Layout({ children }) {
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <NavLink to="/dashboard" className="sidebar-brand" onClick={closeSidebar}>
+          <NavLink to={homePath} className="sidebar-brand" onClick={closeSidebar}>
             <div className="brand-mark brand-mark-blue" style={{ width: 34, height: 34, borderRadius: 10 }}>
               <DropletIcon size={18} />
             </div>
@@ -56,37 +59,57 @@ export default function Layout({ children }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Primary navigation">
-          <NavLink
-            to="/dashboard"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-          >
-            <DashboardIcon size={18} />
-            Dashboard
-          </NavLink>
-          <NavLink
-            to="/history"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-          >
-            <ListIcon size={18} />
-            Reading History
-          </NavLink>
-          <NavLink
-            to="/reports"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-          >
-            <ChartIcon size={18} />
-            Reports
-          </NavLink>
+          {isDoctor ? (
+            <NavLink
+              to="/doctor"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={closeSidebar}
+            >
+              <DashboardIcon size={18} />
+              Doctor Portal
+            </NavLink>
+          ) : (
+            <>
+              <NavLink
+                to="/dashboard"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={closeSidebar}
+              >
+                <DashboardIcon size={18} />
+                Dashboard
+              </NavLink>
+              <NavLink
+                to="/history"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={closeSidebar}
+              >
+                <ListIcon size={18} />
+                Reading History
+              </NavLink>
+              <NavLink
+                to="/reports"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={closeSidebar}
+              >
+                <ChartIcon size={18} />
+                Reports
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="sidebar-footer">
           <div className="user-pill">
             <div className="user-avatar">{initials}</div>
             <div className="user-meta">
-              <div className="user-name">{user?.name}</div>
+              <div className="user-name">
+                {user?.name}
+                {isDoctor && (
+                  <span className="badge badge-elevated" style={{ marginLeft: 6, fontSize: '0.68rem' }}>
+                    Doctor
+                  </span>
+                )}
+              </div>
               <div className="user-email">{user?.email}</div>
             </div>
           </div>

@@ -37,8 +37,8 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate('/dashboard', { replace: true });
+      const loggedInUser = await login(email.trim(), password);
+      navigate(loggedInUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', { replace: true });
     } catch (err) {
       setServerError(getApiErrorMessage(err, 'Unable to log in. Please check your credentials.'));
     } finally {
@@ -168,8 +168,9 @@ export default function LoginPage() {
           </div>
 
           <div className="demo-hint">
-            <strong>Demo account:</strong>
-            <span>Email: demo@sweety.com &middot; Password: Sweety@123</span>
+            <strong>Demo accounts (password: Sweety@123):</strong>
+            <span>Patient: demo@sweety.com</span>
+            <span>Doctor: doctor@sweety.com</span>
           </div>
         </div>
       </div>

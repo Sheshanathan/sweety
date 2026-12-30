@@ -2,19 +2,28 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
-import { ProtectedRoute, GuestRoute } from './components/RouteGuards';
+import { ProtectedRoute, DoctorRoute, GuestRoute } from './components/RouteGuards';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import HistoryPage from './pages/HistoryPage';
 import ReportsPage from './pages/ReportsPage';
+import DoctorPage from './pages/DoctorPage';
 
 function ProtectedPage({ children }) {
   return (
     <ProtectedRoute>
       <Layout>{children}</Layout>
     </ProtectedRoute>
+  );
+}
+
+function DoctorProtectedPage({ children }) {
+  return (
+    <DoctorRoute>
+      <Layout>{children}</Layout>
+    </DoctorRoute>
   );
 }
 
@@ -62,6 +71,14 @@ export default function App() {
                 <ProtectedPage>
                   <ReportsPage />
                 </ProtectedPage>
+              }
+            />
+            <Route
+              path="/doctor"
+              element={
+                <DoctorProtectedPage>
+                  <DoctorPage />
+                </DoctorProtectedPage>
               }
             />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
