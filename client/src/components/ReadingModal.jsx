@@ -37,6 +37,19 @@ export default function ReadingModal({
     setServerError('');
   }, [open, mode, initialReading, defaultDate, defaultSlot, today]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, submitting, onClose]);
+
   if (!open) return null;
 
   const validate = () => {
@@ -101,7 +114,17 @@ export default function ReadingModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reading-modal-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reading-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+      }}
+    >
       <div className="modal-dialog">
         <div className="modal-header">
           <h3 id="reading-modal-title" className="modal-title">

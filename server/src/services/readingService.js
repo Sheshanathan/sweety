@@ -149,6 +149,7 @@ async function getReadingById(userId, readingId) {
 }
 
 async function updateReading(userId, readingId, updates) {
+  let resolvedSlot = updates.slot || null;
   try {
     const updated = await prisma.$transaction(async (tx) => {
       await lockUserRow(tx, userId);
@@ -168,6 +169,7 @@ async function updateReading(userId, readingId, updates) {
       const targetDateObj = parseDateToUTC(targetDateStr);
       const targetSlot = updates.slot !== undefined ? updates.slot : existing.slot;
       const targetValue = updates.value !== undefined ? updates.value : existing.value;
+      resolvedSlot = targetSlot;
 
       const dayReadings = await tx.reading.findMany({
         where: {
@@ -208,7 +210,7 @@ async function updateReading(userId, readingId, updates) {
       throw err;
     }
     if (err && err.code === 'P2002') {
-      const slot = updates.slot || 'MORNING';
+      const slot = resolvedSlot || 'MORNING';
       throw new AppError(getDuplicateSlotMessage(slot), 409);
     }
     throw err;
