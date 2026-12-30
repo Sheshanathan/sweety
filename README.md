@@ -1,18 +1,21 @@
-# Sweety — Blood Glucose Tracker
+# Sweety | Blood Glucose Tracker
 
-A full-stack, responsive blood glucose tracking web application built with **React**, **Node.js**, **Express.js**, **PostgreSQL**, and **Prisma ORM** — including optional bonus features (pagination, Recharts trend chart, Doctor role, Redis report caching, BullMQ daily reminder job, React Testing Library tests, and Docker Compose).
+A full-stack, responsive blood glucose tracking web application built with **React**, **Node.js**, **Express.js**, **PostgreSQL**, and **Prisma ORM**, including optional bonus features (pagination, Recharts trend chart, Doctor role, Redis report caching, BullMQ daily reminder job, React Testing Library tests, and Docker Compose).
 
 ## Features
 
-- **Authentication & Role-Based Access**
-  - Register, login, and logout using bcrypt-hashed passwords and JWT bearer tokens.
-  - Supports **Patient** and **Doctor** account roles.
-  - Protected backend routes — user identity is always derived from the verified JWT, never from client-supplied IDs.
+- **Authentication, Profile & Role-Based Access**
+  - Register, login, and logout (with confirmation dialog) using bcrypt-hashed passwords and JWT bearer tokens.
+  - Supports **Patient** and **Doctor** account roles, with neutral one-click demo quick-fill cards on login.
+  - Protected **Profile** page (`/profile`) allowing users to update personal details and change passwords (`PUT /api/auth/me`); seeded demo account emails and passwords are locked so quick-fill login keeps working.
+  - Isolated post-login glucose molecule animation forming the official transparent Sweety emblem (`prefers-reduced-motion` aware) with role-specific status copy (`"Preparing your readings…"` / `"Preparing your patients…"`).
+  - Protected backend routes: user identity is always derived from the verified JWT, never from client-supplied IDs.
   - Complete account data isolation across all readings and reports.
   - Graceful expired/invalid token handling with automatic redirect to login.
 - **Reading Management (CRUD)**
   - Track readings across 4 daily meal slots: `MORNING` (fasting), `AFTER_BREAKFAST`, `AFTER_LUNCH`, and `AFTER_DINNER`.
-  - Strict backend + frontend validation for required fields, whole-number integers, `40–600 mg/dL` range, future-date prevention, duplicate date-slot prevention, and a maximum of 4 readings per day.
+  - Add readings for today or any previous date; future dates are rejected.
+  - Strict backend + frontend validation for required fields, whole-number integers, `40–600 mg/dL` range, duplicate date-slot prevention, and a maximum of 4 readings per day.
   - Transaction-safe concurrency protection using PostgreSQL row locking and a unique database constraint on `(userId, date, slot)`.
   - Filterable, paginated Reading History with edit modal (`Escape`/backdrop dismissible) and delete confirmation dialog.
 - **Reports & Analytics**
@@ -22,7 +25,7 @@ A full-stack, responsive blood glucose tracking web application built with **Rea
   - Accurate highest, lowest, total count, and average rounded to one decimal place.
   - Empty states avoid misleading zero statistics and include a quick action to add a first reading.
   - Interactive glucose average trend chart built with **Recharts**.
-- **Doctor Portal (Bonus)**
+- **Patients View for Doctors (Bonus)**
   - Doctors can assign/remove patients by email and inspect assigned patients' daily, month-to-date, and previous-month reports (plus trend chart) in read-only mode.
   - Strictly enforces both `DOCTOR` role and active doctor-patient assignment on the backend.
 - **Redis Caching & BullMQ Reminders (Bonus)**
@@ -47,14 +50,35 @@ sweety/
 │   ├── index.html
 │   ├── nginx.conf
 │   ├── package.json
+│   ├── public/
+│   │   ├── favicon.png
+│   │   └── sweety-logo.png
 │   ├── vite.config.js
 │   ├── vitest.config.js
 │   └── src/
 │       ├── api/
 │       ├── components/
+│       │   ├── BrandLogo.jsx
+│       │   ├── ConfirmDialog.jsx
+│       │   ├── GlucoseChartTooltip.jsx
+│       │   ├── Icons.jsx
+│       │   ├── Layout.jsx
+│       │   ├── PostLoginAnimation.css
+│       │   ├── PostLoginAnimation.jsx
+│       │   ├── ReadingModal.jsx
+│       │   ├── RouteGuards.jsx
 │       │   └── __tests__/
+│       │       ├── PostLoginAnimation.test.jsx
+│       │       └── ReadingModal.test.jsx
 │       ├── context/
 │       ├── pages/
+│       │   ├── DashboardPage.jsx
+│       │   ├── DoctorPage.jsx
+│       │   ├── HistoryPage.jsx
+│       │   ├── LoginPage.jsx
+│       │   ├── ProfilePage.jsx
+│       │   ├── RegisterPage.jsx
+│       │   └── ReportsPage.jsx
 │       ├── styles/
 │       ├── test/
 │       └── utils/
@@ -126,21 +150,21 @@ cp client/.env.example client/.env
 
 Required/optional variables in `server/.env`:
 
-- `DATABASE_URL` — PostgreSQL connection string for `sweety_db`
-- `TEST_DATABASE_URL` — PostgreSQL connection string for `sweety_test` (optional; defaults to `sweety_test` derived from `DATABASE_URL`)
-- `PORT` — Backend API port (default: `5001`; avoids macOS AirPlay Receiver conflict on port `5000`)
-- `NODE_ENV` — `development`, `test`, or `production`
-- `JWT_SECRET` — Secret used to sign and verify JWT tokens
-- `JWT_EXPIRES_IN` — Token lifetime (e.g. `7d`)
-- `CLIENT_URL` — Allowed frontend origin (e.g. `http://localhost:5173`)
-- `REDIS_URL` — Optional Redis/Valkey URL (e.g. `redis://localhost:6379`)
-- `REPORT_CACHE_TTL_SECONDS` — Cache TTL in seconds (default: `300`)
-- `ENABLE_REMINDER_WORKER` — Set to `true` to enable the scheduled BullMQ reminder worker (requires `REDIS_URL`)
-- `REMINDER_CRON` — Cron schedule for reminders (default: `0 20 * * *`)
+- `DATABASE_URL`: PostgreSQL connection string for `sweety_db`
+- `TEST_DATABASE_URL`: PostgreSQL connection string for `sweety_test` (optional; defaults to `sweety_test` derived from `DATABASE_URL`)
+- `PORT`: Backend API port (default: `5001`; avoids macOS AirPlay Receiver conflict on port `5000`)
+- `NODE_ENV`: `development`, `test`, or `production`
+- `JWT_SECRET`: Secret used to sign and verify JWT tokens
+- `JWT_EXPIRES_IN`: Token lifetime (e.g. `7d`)
+- `CLIENT_URL`: Allowed frontend origin (e.g. `http://localhost:5173`)
+- `REDIS_URL`: Optional Redis/Valkey URL (e.g. `redis://localhost:6379`)
+- `REPORT_CACHE_TTL_SECONDS`: Cache TTL in seconds (default: `300`)
+- `ENABLE_REMINDER_WORKER`: Set to `true` to enable the scheduled BullMQ reminder worker (requires `REDIS_URL`)
+- `REMINDER_CRON`: Cron schedule for reminders (default: `0 20 * * *`)
 
 Optional variable in `client/.env`:
 
-- `VITE_API_URL` — Backend API base URL (defaults to `/api`, proxied to `http://localhost:5001` by Vite in development)
+- `VITE_API_URL`: Backend API base URL (defaults to `/api`, proxied to `http://localhost:5001` by Vite in development)
 
 > Never commit real `.env` files or secrets to version control.
 
@@ -220,11 +244,12 @@ cd server
 npm test
 ```
 
-Covers:
+33 tests across 6 suites covering:
 - Registration, duplicate email rejection, bcrypt hashing, omitted password hashes, login, JWT auth middleware
+- Profile updates (`PUT /api/auth/me`), demo account email/password protection, strict email & password validation
 - Reading CRUD, validation rules, future-date rejection, duplicate slot, max 4/day, concurrent requests, cross-user isolation
 - Daily, month-to-date, previous-month (including January rollover), one-decimal rounding, empty reports
-- Doctor RBAC, patient assignment/removal, duplicate assignment prevention, unassigned access blocking
+- Doctor RBAC, patient assignment/removal, duplicate assignment prevention, unassigned access blocking, query param validation
 - Redis report cache key scoping & per-user invalidation
 - Daily reminder job selection query (patients with `< 4` readings only)
 
@@ -235,7 +260,7 @@ cd client
 npm test
 ```
 
-Covers `ReadingModal` required/integer/range validation, create & edit submissions, server duplicate-slot error rendering, and `Escape` dismissal.
+10 tests across 2 suites covering `ReadingModal` validation, create/edit submissions, duplicate-slot error rendering, `Escape` dismissal, and `PostLoginAnimation` trigger, completion, role-specific captions, and `prefers-reduced-motion` handling.
 
 ## API Endpoints
 
@@ -248,10 +273,11 @@ Authorization: Bearer <jwt_token>
 ### Health
 - `GET /api/health`
 
-### Authentication
+### Authentication & Profile
 - `POST /api/auth/register` (`name`, `email`, `password`, optional `role`: `PATIENT` | `DOCTOR`)
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `PUT /api/auth/me` (`name`, `email`, optional `currentPassword` + `newPassword`; demo account email/password locked)
 
 ### Readings
 - `POST /api/readings` (`date`, `slot`, `value`)
@@ -265,7 +291,7 @@ Authorization: Bearer <jwt_token>
 - `GET /api/reports/month-to-date?date=YYYY-MM-DD`
 - `GET /api/reports/monthly?date=YYYY-MM-DD`
 
-### Doctor Portal (`DOCTOR` role only)
+### Doctor Patients (`DOCTOR` role only)
 - `GET /api/doctor/patients`
 - `POST /api/doctor/patients` (`email`)
 - `DELETE /api/doctor/patients/:patientId`
@@ -283,14 +309,16 @@ Authorization: Bearer <jwt_token>
 ## Screenshots
 
 Run the application locally to capture and add screenshots or a 2–3 minute recording:
-- Login & Registration views (Patient & Doctor)
-- Patient Dashboard, Reading History, and Reports with Recharts trend chart
-- Doctor Portal viewing assigned patient reports
+- Login (with quick-fill demo cards) & Registration views
+- Post-login glucose molecule animation
+- Patient Dashboard, Reading History, Reports with Recharts trend chart, and Profile page
+- Doctor Patients view showing assigned patient reports
 
 ## Notes
 
 ### Assumptions
 - Self-registration allows choosing `PATIENT` or `DOCTOR` to make testing the optional doctor role straightforward; in a production healthcare deployment, doctor accounts would require admin verification and explicit patient consent.
+- Seeded demo accounts (`demo@sweety.com`, `doctor@sweety.com`) lock email and password changes in Profile so quick-fill login remains reliable for reviewers.
 - Date validation for "future date" compares `YYYY-MM-DD` strings against the server's local calendar date. Calendar dates are stored in PostgreSQL as `DATE` (no time component) and converted strictly as UTC midnight strings (`YYYY-MM-DD`) to prevent timezone shifting.
 - Glucose range badges in the UI (`< 70` Low, `70–140` In range, `141–180` Elevated, `> 180` High) are informational only.
 - Redis caching and BullMQ reminders are optional at runtime so the core app still works cleanly without Redis running.

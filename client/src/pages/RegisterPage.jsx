@@ -109,7 +109,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="auth-hero-footer">
-          Sweety &mdash; Blood Glucose Tracker
+          &copy; 2026 Sweety
         </div>
       </div>
 
@@ -173,8 +173,8 @@ export default function RegisterPage() {
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
               >
-                <option value="PATIENT">Patient — track my readings</option>
-                <option value="DOCTOR">Doctor — view assigned patients&apos; reports</option>
+                <option value="PATIENT">Patient (Track my readings)</option>
+                <option value="DOCTOR">Doctor (View assigned patients&apos; reports)</option>
               </select>
             </div>
 

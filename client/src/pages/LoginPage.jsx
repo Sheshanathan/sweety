@@ -85,7 +85,7 @@ export default function LoginPage() {
         </div>
 
         <div className="auth-hero-footer">
-          Sweety &mdash; Blood Glucose Tracker
+          &copy; 2026 Sweety
         </div>
       </div>
 
