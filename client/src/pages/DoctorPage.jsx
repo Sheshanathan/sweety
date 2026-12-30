@@ -194,7 +194,7 @@ export default function DoctorPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Doctor Portal</h1>
+          <h1 className="page-title">Patients</h1>
           <p className="page-subtitle">
             Welcome, {user?.name}. Review glucose reports for your assigned patients.
           </p>

@@ -70,7 +70,7 @@ export default function Layout({ children }) {
               onClick={closeSidebar}
             >
               <DashboardIcon size={18} />
-              Doctor Portal
+              Patients
             </NavLink>
           ) : (
             <>

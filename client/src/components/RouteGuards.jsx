@@ -27,7 +27,7 @@ export function DoctorRoute({ children }) {
   const { isAuthenticated, user, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) return <LoaderScreen message="Loading doctor portal…" />;
+  if (loading) return <LoaderScreen message="Loading your patients…" />;
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />;
   if (user?.role !== 'DOCTOR') return <Navigate to="/dashboard" replace />;
 
