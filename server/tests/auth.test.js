@@ -86,4 +86,56 @@ describe('Authentication API', () => {
     expect(res.body.data.user.email).toBe(validUser.email);
     expect(res.body.data.user.password).toBeUndefined();
   });
+
+  test('PUT /api/auth/me updates personal details and rejects duplicate email', async () => {
+    const userA = await request(app).post('/api/auth/register').send(validUser);
+    await request(app).post('/api/auth/register').send({
+      name: 'Bob Smith',
+      email: 'bob@example.com',
+      password: 'Password@123',
+    });
+
+    const dup = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${userA.body.data.token}`)
+      .send({ email: 'bob@example.com' });
+    expect(dup.status).toBe(409);
+
+    const updated = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${userA.body.data.token}`)
+      .send({ name: 'Alice Updated', email: 'alice.updated@example.com' });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.user.name).toBe('Alice Updated');
+    expect(updated.body.data.user.email).toBe('alice.updated@example.com');
+    expect(updated.body.data.user.password).toBeUndefined();
+  });
+
+  test('PUT /api/auth/me changes password after verifying current password', async () => {
+    const reg = await request(app).post('/api/auth/register').send(validUser);
+    const token = reg.body.data.token;
+
+    const wrong = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'WrongPassword@1', newPassword: 'NewPassword@456' });
+    expect(wrong.status).toBe(401);
+
+    const changed = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: validUser.password, newPassword: 'NewPassword@456' });
+    expect(changed.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: validUser.password });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: validUser.email, password: 'NewPassword@456' });
+    expect(newLogin.status).toBe(200);
+  });
 });

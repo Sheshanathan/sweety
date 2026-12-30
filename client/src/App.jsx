@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
-import { ProtectedRoute, DoctorRoute, GuestRoute } from './components/RouteGuards';
+import { ProtectedRoute, DoctorRoute, AuthenticatedRoute, GuestRoute } from './components/RouteGuards';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage';
 import HistoryPage from './pages/HistoryPage';
 import ReportsPage from './pages/ReportsPage';
 import DoctorPage from './pages/DoctorPage';
+import ProfilePage from './pages/ProfilePage';
 
 function ProtectedPage({ children }) {
   return (
@@ -79,6 +80,16 @@ export default function App() {
                 <DoctorProtectedPage>
                   <DoctorPage />
                 </DoctorProtectedPage>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <AuthenticatedRoute>
+                  <Layout>
+                    <ProfilePage />
+                  </Layout>
+                </AuthenticatedRoute>
               }
             />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />

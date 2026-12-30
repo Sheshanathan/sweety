@@ -50,6 +50,26 @@ export function DoctorRoute({ children }) {
   return children;
 }
 
+export function AuthenticatedRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="full-loader">
+        <div className="spinner" />
+        <span>Loading your workspace…</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+}
+
 export function GuestRoute({ children }) {
   const { isAuthenticated, user, loading } = useAuth();
 

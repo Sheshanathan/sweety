@@ -107,9 +107,70 @@ async function getCurrentUser(userId) {
   return sanitizeUser(user);
 }
 
+async function updateCurrentUser(userId, updates) {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!existing) {
+    throw new AppError('User account not found.', 404);
+  }
+
+  const data = {};
+
+  if (updates.name !== undefined) {
+    data.name = updates.name;
+  }
+
+  if (updates.email !== undefined && updates.email !== existing.email) {
+    const taken = await prisma.user.findUnique({
+      where: { email: updates.email },
+      select: { id: true },
+    });
+    if (taken) {
+      throw new AppError('An account with this email already exists.', 409);
+    }
+    data.email = updates.email;
+  }
+
+  if (updates.newPassword !== undefined) {
+    const isMatch = await bcrypt.compare(updates.currentPassword, existing.password);
+    if (!isMatch) {
+      throw new AppError('Current password is incorrect.', 401);
+    }
+    data.password = await bcrypt.hash(updates.newPassword, BCRYPT_ROUNDS);
+  }
+
+  if (Object.keys(data).length === 0) {
+    return sanitizeUser(existing);
+  }
+
+  try {
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    return sanitizeUser(updated);
+  } catch (err) {
+    if (err && err.code === 'P2002') {
+      throw new AppError('An account with this email already exists.', 409);
+    }
+    throw err;
+  }
+}
+
 module.exports = {
   registerUser,
   loginUser,
   getCurrentUser,
+  updateCurrentUser,
   sanitizeUser,
 };

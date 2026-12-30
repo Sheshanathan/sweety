@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ConfirmDialog from './ConfirmDialog';
 import {
   DropletIcon,
   DashboardIcon,
   ListIcon,
   ChartIcon,
+  UserIcon,
   LogoutIcon,
   MenuIcon,
   CloseIcon,
@@ -15,6 +17,7 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   const initials = (user?.name || 'U')
     .split(' ')
@@ -23,13 +26,13 @@ export default function Layout({ children }) {
     .map((p) => p[0].toUpperCase())
     .join('');
 
-  const handleLogout = () => {
+  const handleConfirmLogout = () => {
+    setConfirmLogoutOpen(false);
     logout();
     navigate('/login', { replace: true });
   };
 
   const closeSidebar = () => setSidebarOpen(false);
-
   const isDoctor = user?.role === 'DOCTOR';
   const homePath = isDoctor ? '/doctor' : '/dashboard';
 
@@ -96,6 +99,14 @@ export default function Layout({ children }) {
               </NavLink>
             </>
           )}
+          <NavLink
+            to="/profile"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            onClick={closeSidebar}
+          >
+            <UserIcon size={18} />
+            Profile
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
@@ -116,7 +127,7 @@ export default function Layout({ children }) {
           <button
             type="button"
             className="btn btn-secondary btn-full btn-sm"
-            onClick={handleLogout}
+            onClick={() => setConfirmLogoutOpen(true)}
           >
             <LogoutIcon size={16} />
             Sign out
@@ -145,6 +156,15 @@ export default function Layout({ children }) {
 
         <main className="page-content">{children}</main>
       </div>
+
+      <ConfirmDialog
+        open={confirmLogoutOpen}
+        title="Sign out of Sweety?"
+        message="You will need to log in again to access your readings and reports."
+        confirmLabel="Sign out"
+        onConfirm={handleConfirmLogout}
+        onCancel={() => setConfirmLogoutOpen(false)}
+      />
     </div>
   );
 }

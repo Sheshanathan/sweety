@@ -129,7 +129,18 @@ describe('Readings CRUD & Validation API', () => {
       .send({ date: today, slot: 'MORNING', value: 104 });
 
     expect(dup.status).toBe(409);
-    expect(dup.body.message).toMatch(/already have .*morning reading for this date/i);
+    expect(dup.body.message).toBe('You already have a Morning reading for this date.');
+
+    await request(app)
+      .post('/api/readings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ date: today, slot: 'AFTER_LUNCH', value: 130 });
+    const dupLunch = await request(app)
+      .post('/api/readings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ date: today, slot: 'AFTER_LUNCH', value: 135 });
+    expect(dupLunch.status).toBe(409);
+    expect(dupLunch.body.message).toBe('You already have an After lunch reading for this date.');
   });
 
   test('enforces maximum of four readings per day', async () => {

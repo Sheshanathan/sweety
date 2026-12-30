@@ -64,8 +64,14 @@ export function AuthProvider({ children }) {
     return registeredUser;
   }, []);
 
+  const updateUser = useCallback((updatedUser) => {
+    setUser(updatedUser);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, isAuthenticated: Boolean(user), login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, isAuthenticated: Boolean(user), login, register, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

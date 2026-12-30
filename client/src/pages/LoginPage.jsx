@@ -168,9 +168,36 @@ export default function LoginPage() {
           </div>
 
           <div className="demo-hint">
-            <strong>Demo accounts (password: Sweety@123):</strong>
-            <span>Patient: demo@sweety.com</span>
-            <span>Doctor: doctor@sweety.com</span>
+            <strong>Quick fill demo accounts:</strong>
+            <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-soft btn-sm"
+                onClick={() => {
+                  setEmail('demo@sweety.com');
+                  setPassword('Sweety@123');
+                  setErrors({});
+                  setServerError('');
+                }}
+              >
+                Fill demo patient
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setEmail('doctor@sweety.com');
+                  setPassword('Sweety@123');
+                  setErrors({});
+                  setServerError('');
+                }}
+              >
+                Fill demo doctor
+              </button>
+            </div>
+            <span style={{ marginTop: 4 }}>
+              demo@sweety.com / doctor@sweety.com &middot; Password: Sweety@123
+            </span>
           </div>
         </div>
       </div>

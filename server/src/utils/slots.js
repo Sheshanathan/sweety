@@ -20,10 +20,10 @@ const SLOT_LABELS = Object.freeze({
 });
 
 const SLOT_ERROR_PHRASES = Object.freeze({
-  MORNING: 'a morning',
-  AFTER_BREAKFAST: 'an after breakfast',
-  AFTER_LUNCH: 'an after lunch',
-  AFTER_DINNER: 'an after dinner',
+  MORNING: 'a Morning',
+  AFTER_BREAKFAST: 'an After breakfast',
+  AFTER_LUNCH: 'an After lunch',
+  AFTER_DINNER: 'an After dinner',
 });
 
 function isValidSlot(slot) {

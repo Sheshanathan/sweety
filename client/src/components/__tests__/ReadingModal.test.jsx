@@ -145,7 +145,7 @@ describe('ReadingModal', () => {
     api.post.mockRejectedValueOnce({
       response: {
         data: {
-          message: 'You already have an after lunch reading for this date.',
+          message: 'You already have an After lunch reading for this date.',
         },
       },
     });
@@ -165,7 +165,7 @@ describe('ReadingModal', () => {
     await user.click(screen.getByRole('button', { name: /save reading/i }));
 
     expect(
-      await screen.findByText('You already have an after lunch reading for this date.')
+      await screen.findByText('You already have an After lunch reading for this date.')
     ).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
