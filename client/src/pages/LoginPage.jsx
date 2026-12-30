@@ -40,7 +40,10 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const loggedInUser = await login(email.trim(), password);
-      navigate(loggedInUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', { replace: true });
+      navigate(loggedInUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', {
+        replace: true,
+        state: { showPostLoginAnimation: true },
+      });
     } catch (err) {
       setServerError(getApiErrorMessage(err, 'Unable to log in. Please check your credentials.'));
     } finally {

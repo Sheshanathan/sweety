@@ -11,6 +11,7 @@ import HistoryPage from './pages/HistoryPage';
 import ReportsPage from './pages/ReportsPage';
 import DoctorPage from './pages/DoctorPage';
 import ProfilePage from './pages/ProfilePage';
+import PostLoginAnimation from './components/PostLoginAnimation';
 
 function ProtectedPage({ children }) {
   return (
@@ -33,6 +34,7 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <BrowserRouter>
+          <PostLoginAnimation />
           <Routes>
             <Route
               path="/login"
