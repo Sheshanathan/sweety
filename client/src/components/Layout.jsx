@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
+import BrandLogo from './BrandLogo';
 import {
-  DropletIcon,
   DashboardIcon,
   ListIcon,
   ChartIcon,
@@ -46,10 +46,11 @@ export default function Layout({ children }) {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <NavLink to={homePath} className="sidebar-brand" onClick={closeSidebar}>
-            <div className="brand-mark brand-mark-blue" style={{ width: 34, height: 34, borderRadius: 10 }}>
-              <DropletIcon size={18} />
-            </div>
-            <span>Sweety</span>
+            <BrandLogo size={42} />
+            <span className="sidebar-brand-text">
+              <span>Sweety</span>
+              <span className="sidebar-brand-sub">Glucose Tracker</span>
+            </span>
           </NavLink>
           <button
             type="button"
@@ -146,10 +147,8 @@ export default function Layout({ children }) {
             <MenuIcon size={20} />
           </button>
           <div className="sidebar-brand">
-            <div className="brand-mark brand-mark-blue" style={{ width: 30, height: 30, borderRadius: 8 }}>
-              <DropletIcon size={16} />
-            </div>
-            <span style={{ fontSize: '1.05rem' }}>Sweety</span>
+            <BrandLogo size={34} />
+            <span style={{ fontSize: '1.06rem' }}>Sweety</span>
           </div>
           <div style={{ width: 34 }} />
         </header>

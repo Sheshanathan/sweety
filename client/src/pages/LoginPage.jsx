@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../api/client';
-import { DropletIcon, EyeIcon, EyeOffIcon, CheckIcon, AlertIcon } from '../components/Icons';
+import BrandLogo from '../components/BrandLogo';
+import { EyeIcon, EyeOffIcon, CheckIcon, AlertIcon } from '../components/Icons';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -50,10 +51,11 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-hero">
         <div className="auth-hero-brand">
-          <div className="brand-mark">
-            <DropletIcon size={22} />
+          <BrandLogo size={64} onDark />
+          <div className="auth-hero-brand-meta">
+            <span className="auth-hero-brand-name">Sweety</span>
+            <span className="auth-hero-brand-tag">Blood Glucose Tracker</span>
           </div>
-          <span>Sweety</span>
         </div>
 
         <div className="auth-hero-content">
@@ -86,9 +88,7 @@ export default function LoginPage() {
       <div className="auth-form-panel">
         <div className="auth-card">
           <div className="auth-mobile-brand">
-            <div className="brand-mark brand-mark-blue">
-              <DropletIcon size={20} />
-            </div>
+            <BrandLogo size={44} />
             <span>Sweety</span>
           </div>
 

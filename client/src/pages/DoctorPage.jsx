@@ -267,13 +267,17 @@ export default function DoctorPage() {
                 return (
                   <div
                     key={patient.id}
-                    className="reading-row-card"
-                    style={{
-                      cursor: 'pointer',
-                      background: isSelected ? 'var(--primary-light)' : 'var(--bg)',
-                      borderColor: isSelected ? 'var(--primary)' : 'var(--border)',
-                    }}
+                    role="button"
+                    tabIndex={0}
+                    className={`reading-row-card ${isSelected ? 'selected' : ''}`}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => setSelectedPatientId(patient.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedPatientId(patient.id);
+                      }
+                    }}
                   >
                     <div className="reading-row-left">
                       <span className="reading-row-slot">{patient.name}</span>
@@ -343,27 +347,33 @@ export default function DoctorPage() {
                       <AreaChart data={chartSeries} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
                         <defs>
                           <linearGradient id="doctorBlueGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#2563eb" stopOpacity={0.28} />
-                            <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                            <stop offset="5%" stopColor="#004aad" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#004aad" stopOpacity={0.02} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2ecf6" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#dbe5f3" vertical={false} />
                         <XAxis
                           dataKey="date"
                           tickFormatter={formatShortAxisDate}
-                          tick={{ fontSize: 12, fill: '#64748b' }}
+                          tick={{ fontSize: 12, fill: '#627898' }}
+                          axisLine={{ stroke: '#c0d1e8' }}
+                          tickLine={false}
                         />
                         <YAxis
                           domain={['dataMin - 15', 'dataMax + 15']}
-                          tick={{ fontSize: 12, fill: '#64748b' }}
+                          tick={{ fontSize: 12, fill: '#627898' }}
+                          axisLine={false}
+                          tickLine={false}
                         />
                         <Tooltip content={<GlucoseChartTooltip />} />
                         <Area
                           type="monotone"
                           dataKey="average"
-                          stroke="#2563eb"
+                          stroke="#004aad"
                           strokeWidth={2.5}
                           fill="url(#doctorBlueGradient)"
+                          dot={{ r: 3.5, fill: '#004aad', stroke: '#ffffff', strokeWidth: 2 }}
+                          activeDot={{ r: 5.5, fill: '#003a88', stroke: '#ffffff', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>

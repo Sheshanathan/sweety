@@ -8,23 +8,23 @@ export default function GlucoseChartTooltip({ active, payload, label }) {
     <div
       style={{
         background: '#ffffff',
-        border: '1px solid #cbd9ea',
+        border: '1px solid #c0d1e8',
         borderRadius: 10,
         padding: '10px 14px',
-        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)',
+        boxShadow: '0 10px 26px rgba(0, 39, 96, 0.12)',
         fontSize: '0.83rem',
       }}
     >
-      <div style={{ fontWeight: 700, marginBottom: 6, color: '#0f172a' }}>
+      <div style={{ fontWeight: 700, marginBottom: 6, color: '#0a1d3a' }}>
         {formatReadableDate(label)}
       </div>
-      <div style={{ color: '#2563eb', fontWeight: 600 }}>
+      <div style={{ color: '#004aad', fontWeight: 700 }}>
         Average: {formatAverage(row.average)} mg/dL
       </div>
-      <div style={{ color: '#475569' }}>
+      <div style={{ color: '#3b5170' }}>
         Range: {row.lowest} &ndash; {row.highest} mg/dL
       </div>
-      <div style={{ color: '#64748b' }}>
+      <div style={{ color: '#627898' }}>
         Readings: {row.count}
       </div>
     </div>
