@@ -159,13 +159,6 @@ export const CloseIcon = (props) => (
   </SvgIcon>
 );
 
-export const ClockIcon = (props) => (
-  <SvgIcon {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </SvgIcon>
-);
-
 export const UserIcon = (props) => (
   <SvgIcon {...props}>
     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />

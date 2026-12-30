@@ -79,7 +79,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-hero">
         <div className="auth-hero-brand">
-          <BrandLogo size={64} onDark />
+          <BrandLogo size={96} onDark />
           <div className="auth-hero-brand-meta">
             <span className="auth-hero-brand-name">Sweety</span>
             <span className="auth-hero-brand-tag">Blood Glucose Tracker</span>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
       <div className="auth-form-panel">
         <div className="auth-card">
           <div className="auth-mobile-brand">
-            <BrandLogo size={44} />
+            <BrandLogo size={62} />
             <span>Sweety</span>
           </div>
 

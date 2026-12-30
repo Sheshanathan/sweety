@@ -46,7 +46,7 @@ export default function Layout({ children }) {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <NavLink to={homePath} className="sidebar-brand" onClick={closeSidebar}>
-            <BrandLogo size={42} />
+            <BrandLogo size={58} />
             <span className="sidebar-brand-text">
               <span>Sweety</span>
               <span className="sidebar-brand-sub">Glucose Tracker</span>
@@ -147,8 +147,8 @@ export default function Layout({ children }) {
             <MenuIcon size={20} />
           </button>
           <div className="sidebar-brand">
-            <BrandLogo size={34} />
-            <span style={{ fontSize: '1.06rem' }}>Sweety</span>
+            <BrandLogo size={42} />
+            <span style={{ fontSize: '1.08rem' }}>Sweety</span>
           </div>
           <div style={{ width: 34 }} />
         </header>

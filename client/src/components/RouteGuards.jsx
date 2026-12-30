@@ -6,7 +6,7 @@ import BrandLogo from './BrandLogo';
 function LoaderScreen({ message }) {
   return (
     <div className="full-loader">
-      <BrandLogo size={64} pulse />
+      <BrandLogo size={96} pulse />
       <span style={{ fontSize: '0.94rem', color: 'var(--text-secondary)' }}>{message}</span>
     </div>
   );
