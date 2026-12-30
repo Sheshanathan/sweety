@@ -6,6 +6,7 @@ async function resetTestDb() {
   if (!dbName.endsWith('_test')) {
     throw new Error(`Unsafe reset blocked for database "${dbName}".`);
   }
+  await prisma.doctorPatient.deleteMany({});
   await prisma.reading.deleteMany({});
   await prisma.user.deleteMany({});
 }
