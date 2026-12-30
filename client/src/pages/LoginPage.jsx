@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../api/client';
 import BrandLogo from '../components/BrandLogo';
+import { armPostLoginAnimation, clearPostLoginAnimation } from '../components/PostLoginAnimation';
 import { EyeIcon, EyeOffIcon, CheckIcon, AlertIcon } from '../components/Icons';
 
 export default function LoginPage() {
@@ -38,13 +39,12 @@ export default function LoginPage() {
     if (!validate()) return;
 
     setSubmitting(true);
+    armPostLoginAnimation();
     try {
       const loggedInUser = await login(email.trim(), password);
-      navigate(loggedInUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', {
-        replace: true,
-        state: { showPostLoginAnimation: true },
-      });
+      navigate(loggedInUser?.role === 'DOCTOR' ? '/doctor' : '/dashboard', { replace: true });
     } catch (err) {
+      clearPostLoginAnimation();
       setServerError(getApiErrorMessage(err, 'Unable to log in. Please check your credentials.'));
     } finally {
       setSubmitting(false);

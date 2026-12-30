@@ -1,10 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './PostLoginAnimation.css';
 
 const EXIT_START_MS = 2150;
 const COMPLETE_MS = 2720;
+const STORAGE_KEY = 'sweety_post_login_anim';
+
+// Armed by LoginPage before authentication completes and cleared on failure or animation finish.
+export function armPostLoginAnimation() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function clearPostLoginAnimation() {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+function readArmedFlag() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 // Flat-top hexagon centered at (cx, cy) with outer radius r
 function hexPoints(cx, cy, r) {
@@ -30,35 +55,28 @@ function getArcPoints(hex) {
   return `${hex.cx - 8},${hex.cy - 14} ${hex.cx + 7},${hex.cy - 14} ${hex.cx + 15},${hex.cy - 1}`;
 }
 
-function clearHistoryFlag() {
-  try {
-    const nextState = { ...(window.history.state || {}) };
-    if (nextState.usr && typeof nextState.usr === 'object') {
-      const { showPostLoginAnimation: _removed, ...restUsr } = nextState.usr;
-      nextState.usr = Object.keys(restUsr).length ? restUsr : null;
-    }
-    window.history.replaceState(nextState, '', window.location.href);
-  } catch {
-    // Safe fallback if History API is restricted
-  }
-}
-
 export default function PostLoginAnimation() {
-  const location = useLocation();
   const { isAuthenticated } = useAuth();
 
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   const timersRef = useRef([]);
-  const completedKeyRef = useRef(null);
+  const completedFlagRef = useRef(null);
 
   useEffect(() => {
-    const shouldPlay = Boolean(isAuthenticated && location.state?.showPostLoginAnimation);
-    if (!shouldPlay) return undefined;
+    if (!isAuthenticated) {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+      setVisible(false);
+      setExiting(false);
+      return undefined;
+    }
 
-    const triggerKey = location.key || 'default';
-    if (completedKeyRef.current === triggerKey) return undefined;
+    const armedFlag = readArmedFlag();
+    if (!armedFlag || completedFlagRef.current === armedFlag) {
+      return undefined;
+    }
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -66,8 +84,8 @@ export default function PostLoginAnimation() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced) {
-      completedKeyRef.current = triggerKey;
-      clearHistoryFlag();
+      completedFlagRef.current = armedFlag;
+      clearPostLoginAnimation();
       return undefined;
     }
 
@@ -82,8 +100,8 @@ export default function PostLoginAnimation() {
     }, EXIT_START_MS);
 
     const doneTimer = window.setTimeout(() => {
-      completedKeyRef.current = triggerKey;
-      clearHistoryFlag();
+      completedFlagRef.current = armedFlag;
+      clearPostLoginAnimation();
       setVisible(false);
       setExiting(false);
     }, COMPLETE_MS);
@@ -94,7 +112,7 @@ export default function PostLoginAnimation() {
       timersRef.current.forEach((id) => window.clearTimeout(id));
       timersRef.current = [];
     };
-  }, [isAuthenticated, location.key, location.state]);
+  }, [isAuthenticated]);
 
   if (!visible) return null;
 

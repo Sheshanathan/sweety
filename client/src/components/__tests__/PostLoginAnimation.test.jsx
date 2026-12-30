@@ -1,8 +1,10 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
-import PostLoginAnimation from '../PostLoginAnimation';
+import PostLoginAnimation, {
+  armPostLoginAnimation,
+  clearPostLoginAnimation,
+} from '../PostLoginAnimation';
 
 const mockUseAuth = vi.fn();
 
@@ -14,44 +16,36 @@ describe('PostLoginAnimation', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockUseAuth.mockReset();
+    clearPostLoginAnimation();
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
   });
 
   afterEach(() => {
+    clearPostLoginAnimation();
     vi.useRealTimers();
   });
 
-  test('does not render without post-login navigation flag', () => {
+  test('does not render when flag is not armed', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <PostLoginAnimation />
-      </MemoryRouter>
-    );
+    render(<PostLoginAnimation />);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  test('does not render when user is unauthenticated even with flag', () => {
+  test('does not render while unauthenticated even when armed', () => {
+    armPostLoginAnimation();
     mockUseAuth.mockReturnValue({ isAuthenticated: false });
-    render(
-      <MemoryRouter initialEntries={[{ pathname: '/dashboard', state: { showPostLoginAnimation: true } }]}>
-        <PostLoginAnimation />
-      </MemoryRouter>
-    );
+    render(<PostLoginAnimation />);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  test('renders exact static logo after login and auto-exits smoothly', () => {
+  test('renders exact static logo after authentication flips true and clears flag on finish', () => {
+    armPostLoginAnimation();
+    mockUseAuth.mockReturnValue({ isAuthenticated: false });
+    const { rerender } = render(<PostLoginAnimation />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    render(
-      <MemoryRouter
-        initialEntries={[
-          { pathname: '/dashboard', key: 'login-1', state: { showPostLoginAnimation: true } },
-        ]}
-      >
-        <PostLoginAnimation />
-      </MemoryRouter>
-    );
+    rerender(<PostLoginAnimation />);
 
     const overlay = screen.getByRole('status');
     expect(overlay).toBeInTheDocument();
@@ -66,20 +60,15 @@ describe('PostLoginAnimation', () => {
       vi.advanceTimersByTime(600);
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('sweety_post_login_anim')).toBeNull();
   });
 
-  test('respects prefers-reduced-motion preference', () => {
+  test('respects prefers-reduced-motion and clears flag immediately', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    armPostLoginAnimation();
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    render(
-      <MemoryRouter
-        initialEntries={[
-          { pathname: '/dashboard', key: 'login-rm', state: { showPostLoginAnimation: true } },
-        ]}
-      >
-        <PostLoginAnimation />
-      </MemoryRouter>
-    );
+    render(<PostLoginAnimation />);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('sweety_post_login_anim')).toBeNull();
   });
 });
