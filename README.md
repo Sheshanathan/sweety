@@ -1,11 +1,12 @@
 # Sweety — Blood Glucose Tracker
 
-A full-stack, responsive blood glucose tracking web application built with **React**, **Node.js**, **Express.js**, **PostgreSQL**, and **Prisma ORM**.
+A full-stack, responsive blood glucose tracking web application built with **React**, **Node.js**, **Express.js**, **PostgreSQL**, and **Prisma ORM** — including optional bonus features (pagination, Recharts trend chart, Doctor role, Redis report caching, BullMQ daily reminder job, React Testing Library tests, and Docker Compose).
 
 ## Features
 
-- **Authentication & Security**
+- **Authentication & Role-Based Access**
   - Register, login, and logout using bcrypt-hashed passwords and JWT bearer tokens.
+  - Supports **Patient** and **Doctor** account roles.
   - Protected backend routes — user identity is always derived from the verified JWT, never from client-supplied IDs.
   - Complete account data isolation across all readings and reports.
   - Graceful expired/invalid token handling with automatic redirect to login.
@@ -13,7 +14,7 @@ A full-stack, responsive blood glucose tracking web application built with **Rea
   - Track readings across 4 daily meal slots: `MORNING` (fasting), `AFTER_BREAKFAST`, `AFTER_LUNCH`, and `AFTER_DINNER`.
   - Strict backend + frontend validation for required fields, whole-number integers, `40–600 mg/dL` range, future-date prevention, duplicate date-slot prevention, and a maximum of 4 readings per day.
   - Transaction-safe concurrency protection using PostgreSQL row locking and a unique database constraint on `(userId, date, slot)`.
-  - Filterable, paginated Reading History with edit modal and delete confirmation dialog.
+  - Filterable, paginated Reading History with edit modal (`Escape`/backdrop dismissible) and delete confirmation dialog.
 - **Reports & Analytics**
   - **Daily Report:** selected date statistics + individual slot readings.
   - **Month-to-Date Report:** 1st of the selected month through the selected date inclusive.
@@ -21,31 +22,46 @@ A full-stack, responsive blood glucose tracking web application built with **Rea
   - Accurate highest, lowest, total count, and average rounded to one decimal place.
   - Empty states avoid misleading zero statistics and include a quick action to add a first reading.
   - Interactive glucose average trend chart built with **Recharts**.
+- **Doctor Portal (Bonus)**
+  - Doctors can assign/remove patients by email and inspect assigned patients' daily, month-to-date, and previous-month reports (plus trend chart) in read-only mode.
+  - Strictly enforces both `DOCTOR` role and active doctor-patient assignment on the backend.
+- **Redis Caching & BullMQ Reminders (Bonus)**
+  - Report results are cached in Redis/Valkey (`sweety:report:<userId>:<type>:<date>`) and invalidated automatically whenever a user adds, edits, or deletes a reading. Gracefully falls back to PostgreSQL when Redis is unset or unavailable.
+  - BullMQ daily reminder job checks all patients with fewer than 4 readings for the day and logs reminder entries (can also be run manually via `npm run job:reminders`).
 
 ## Tech Stack
 
-- **Backend:** Node.js, Express 5, PostgreSQL 16, Prisma ORM, bcrypt, JSON Web Tokens, dotenv, CORS
-- **Testing:** Jest, Supertest (isolated `sweety_test` database)
+- **Backend:** Node.js, Express 5, PostgreSQL 16, Prisma ORM, bcrypt, JWT, dotenv, CORS, ioredis, BullMQ
+- **Testing:** Jest + Supertest (isolated `sweety_test` database), Vitest + React Testing Library (`jsdom`)
 - **Frontend:** React 19, Vite, React Router, Axios, Recharts, responsive CSS
+- **Containers:** Docker Compose (PostgreSQL 16, Redis 7, Express API, Nginx frontend)
 
 ## Project Structure
 
 ```text
 sweety/
 ├── client/
+│   ├── .dockerignore
 │   ├── .env.example
+│   ├── Dockerfile
 │   ├── index.html
+│   ├── nginx.conf
 │   ├── package.json
 │   ├── vite.config.js
+│   ├── vitest.config.js
 │   └── src/
 │       ├── api/
 │       ├── components/
+│       │   └── __tests__/
 │       ├── context/
 │       ├── pages/
 │       ├── styles/
+│       ├── test/
 │       └── utils/
 ├── server/
+│   ├── .dockerignore
 │   ├── .env.example
+│   ├── Dockerfile
 │   ├── jest.config.js
 │   ├── package.json
 │   ├── prisma.config.ts
@@ -56,6 +72,7 @@ sweety/
 │   ├── src/
 │   │   ├── config/
 │   │   ├── controllers/
+│   │   ├── jobs/
 │   │   ├── middleware/
 │   │   ├── routes/
 │   │   ├── services/
@@ -64,6 +81,7 @@ sweety/
 │   │   ├── app.js
 │   │   └── server.js
 │   └── tests/
+├── docker-compose.yml
 ├── .gitignore
 └── README.md
 ```
@@ -73,8 +91,10 @@ sweety/
 - Node.js 18+ (tested on Node v22)
 - npm 9+
 - PostgreSQL 16 running locally on port `5432`
+- Optional: Redis/Valkey on port `6379` (for report caching & BullMQ worker)
+- Optional: Docker Desktop (for `docker compose up`)
 
-## Installation & Setup
+## Installation & Setup (Local)
 
 ### 1. Install dependencies
 
@@ -104,7 +124,7 @@ cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-Required variables in `server/.env`:
+Required/optional variables in `server/.env`:
 
 - `DATABASE_URL` — PostgreSQL connection string for `sweety_db`
 - `TEST_DATABASE_URL` — PostgreSQL connection string for `sweety_test` (optional; defaults to `sweety_test` derived from `DATABASE_URL`)
@@ -113,6 +133,10 @@ Required variables in `server/.env`:
 - `JWT_SECRET` — Secret used to sign and verify JWT tokens
 - `JWT_EXPIRES_IN` — Token lifetime (e.g. `7d`)
 - `CLIENT_URL` — Allowed frontend origin (e.g. `http://localhost:5173`)
+- `REDIS_URL` — Optional Redis/Valkey URL (e.g. `redis://localhost:6379`)
+- `REPORT_CACHE_TTL_SECONDS` — Cache TTL in seconds (default: `300`)
+- `ENABLE_REMINDER_WORKER` — Set to `true` to enable the scheduled BullMQ reminder worker (requires `REDIS_URL`)
+- `REMINDER_CRON` — Cron schedule for reminders (default: `0 20 * * *`)
 
 Optional variable in `client/.env`:
 
@@ -128,10 +152,11 @@ npm run db:migrate
 npm run db:seed
 ```
 
-For the isolated test database, apply the schema SQL once:
+For the isolated test database, apply the schema migrations:
 
 ```bash
 psql -h localhost -p 5432 -d sweety_test -f server/prisma/migrations/20261229172335_init/migration.sql
+psql -h localhost -p 5432 -d sweety_test -f server/prisma/migrations/20261230153528_add_doctor_role/migration.sql
 ```
 
 ### 5. Start the Application
@@ -154,89 +179,126 @@ npm run dev
 
 Open `http://localhost:5173` in your browser.
 
+To run the daily reminder check manually without waiting for the cron schedule:
+
+```bash
+cd server
+npm run job:reminders
+# optionally pass a specific date: npm run job:reminders -- 2026-10-15
+```
+
+## Running with Docker Compose
+
+When Docker is installed, start PostgreSQL, Redis, the Express API, and the Nginx-served React frontend with:
+
+```bash
+docker compose up --build
+```
+
+- Frontend: `http://localhost:5173`
+- Backend API: `http://localhost:5001`
+- PostgreSQL: `localhost:5432`
+- Redis: `localhost:6379`
+
 ## Demo Account Credentials
 
-Use these credentials after running `npm run db:seed`:
+Use these credentials after running `npm run db:seed` (the seed script is idempotent and assigns `demo@sweety.com` to `doctor@sweety.com`):
 
-- **Name:** Sweety Demo
-- **Email:** `demo@sweety.com`
-- **Password:** `Sweety@123`
-
-The seed script is idempotent — running `npm run db:seed` multiple times will not duplicate readings.
+| Role | Name | Email | Password |
+| --- | --- | --- | --- |
+| Patient | Sweety Demo | `demo@sweety.com` | `Sweety@123` |
+| Doctor | Dr. Sweety Care | `doctor@sweety.com` | `Sweety@123` |
 
 ## Running Automated Tests
 
-Backend tests run against the isolated `sweety_test` database (a safety guard prevents tests from wiping any database whose name does not end in `_test`).
+### Backend (Jest + Supertest)
+
+Runs against the isolated `sweety_test` database (a safety guard prevents tests from wiping any database whose name does not end in `_test`).
 
 ```bash
 cd server
 npm test
 ```
 
-Test coverage includes:
-- Registration, duplicate email rejection, bcrypt hashing, omitted password hashes
-- Login success/failure, JWT auth middleware protection
-- Reading CRUD, missing/non-integer/out-of-range glucose validation
-- Missing date/slot validation, future-date rejection
-- Duplicate date-slot rejection, max 4 readings/day limit, concurrent submission safety
-- Cross-user access isolation (GET/PUT/DELETE)
-- Daily, month-to-date, previous-month (including January rollover), one-decimal rounding, and empty report responses
+Covers:
+- Registration, duplicate email rejection, bcrypt hashing, omitted password hashes, login, JWT auth middleware
+- Reading CRUD, validation rules, future-date rejection, duplicate slot, max 4/day, concurrent requests, cross-user isolation
+- Daily, month-to-date, previous-month (including January rollover), one-decimal rounding, empty reports
+- Doctor RBAC, patient assignment/removal, duplicate assignment prevention, unassigned access blocking
+- Redis report cache key scoping & per-user invalidation
+- Daily reminder job selection query (patients with `< 4` readings only)
+
+### Frontend (Vitest + React Testing Library)
+
+```bash
+cd client
+npm test
+```
+
+Covers `ReadingModal` required/integer/range validation, create & edit submissions, server duplicate-slot error rendering, and `Escape` dismissal.
 
 ## API Endpoints
 
-All reading and report endpoints require the header:
+All protected endpoints require:
 
 ```text
 Authorization: Bearer <jwt_token>
 ```
 
 ### Health
-- `GET /api/health` — API health check
+- `GET /api/health`
 
 ### Authentication
-- `POST /api/auth/register` — Create a new user account
-- `POST /api/auth/login` — Authenticate and receive a JWT
-- `GET /api/auth/me` — Fetch the authenticated user profile
+- `POST /api/auth/register` (`name`, `email`, `password`, optional `role`: `PATIENT` | `DOCTOR`)
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
 ### Readings
-- `POST /api/readings` — Create a reading (`date`, `slot`, `value`)
-- `GET /api/readings` — List user readings (supports `date`, `startDate`, `endDate`, `slot`, `sort`, `page`, `limit`)
-- `GET /api/readings/:id` — Fetch a single reading owned by the user
-- `PUT /api/readings/:id` — Update a reading owned by the user
-- `DELETE /api/readings/:id` — Delete a reading owned by the user
+- `POST /api/readings` (`date`, `slot`, `value`)
+- `GET /api/readings` (supports `date`, `startDate`, `endDate`, `slot`, `sort`, `page`, `limit`)
+- `GET /api/readings/:id`
+- `PUT /api/readings/:id`
+- `DELETE /api/readings/:id`
 
 ### Reports
-- `GET /api/reports/daily?date=YYYY-MM-DD` — Daily stats and slot readings
-- `GET /api/reports/month-to-date?date=YYYY-MM-DD` — Month-to-date stats and daily average series
-- `GET /api/reports/monthly?date=YYYY-MM-DD` — Previous calendar month stats and daily average series
+- `GET /api/reports/daily?date=YYYY-MM-DD`
+- `GET /api/reports/month-to-date?date=YYYY-MM-DD`
+- `GET /api/reports/monthly?date=YYYY-MM-DD`
+
+### Doctor Portal (`DOCTOR` role only)
+- `GET /api/doctor/patients`
+- `POST /api/doctor/patients` (`email`)
+- `DELETE /api/doctor/patients/:patientId`
+- `GET /api/doctor/patients/:patientId/readings`
+- `GET /api/doctor/patients/:patientId/reports/daily?date=YYYY-MM-DD`
+- `GET /api/doctor/patients/:patientId/reports/month-to-date?date=YYYY-MM-DD`
+- `GET /api/doctor/patients/:patientId/reports/monthly?date=YYYY-MM-DD`
 
 ## Database Schema Overview
 
-- **`users` (`User`)**
-  - `id` (UUID, PK), `name`, `email` (unique), `password` (bcrypt hash), `createdAt`, `updatedAt`
-- **`readings` (`Reading`)**
-  - `id` (UUID, PK), `userId` (UUID, FK → `users.id`, `ON DELETE CASCADE`), `date` (`DATE`), `slot` (`ReadingSlot` enum), `value` (`INTEGER`), `createdAt`, `updatedAt`
-  - Unique constraint on `(userId, date, slot)` and index on `(userId, date)`
+- **`users` (`User`)**: `id` (UUID, PK), `name`, `email` (unique), `password` (bcrypt hash), `role` (`PATIENT` | `DOCTOR`), `createdAt`, `updatedAt`
+- **`doctor_patients` (`DoctorPatient`)**: `id` (UUID, PK), `doctorId` (FK → `users.id`, cascade), `patientId` (FK → `users.id`, cascade), `createdAt`, unique `(doctorId, patientId)`
+- **`readings` (`Reading`)**: `id` (UUID, PK), `userId` (FK → `users.id`, cascade), `date` (`DATE`), `slot` (`ReadingSlot` enum), `value` (`INTEGER`), `createdAt`, `updatedAt`, unique `(userId, date, slot)`
 
 ## Screenshots
 
-Run the application locally to capture and add screenshots to `docs/screenshots/`:
-- Login & Registration views
-- Dashboard with daily KPI cards & slot breakdown
-- Reading History with filters & pagination
-- Reports view with Recharts glucose trend chart
+Run the application locally to capture and add screenshots or a 2–3 minute recording:
+- Login & Registration views (Patient & Doctor)
+- Patient Dashboard, Reading History, and Reports with Recharts trend chart
+- Doctor Portal viewing assigned patient reports
 
-## Assumptions
+## Notes
 
-- Date validation for "future date" compares `YYYY-MM-DD` strings against the server's local calendar date.
-- Calendar dates are stored in PostgreSQL as `DATE` (no time component) and converted strictly as UTC midnight strings (`YYYY-MM-DD`) to prevent timezone shifting.
-- Glucose range badges in the UI use common educational bands (`< 70` Low, `70–140` In range, `141–180` Elevated, `> 180` High) and are informational only.
-- Existing PostgreSQL user and `sweety_db` database configuration on macOS Homebrew were preserved untouched.
+### Assumptions
+- Self-registration allows choosing `PATIENT` or `DOCTOR` to make testing the optional doctor role straightforward; in a production healthcare deployment, doctor accounts would require admin verification and explicit patient consent.
+- Date validation for "future date" compares `YYYY-MM-DD` strings against the server's local calendar date. Calendar dates are stored in PostgreSQL as `DATE` (no time component) and converted strictly as UTC midnight strings (`YYYY-MM-DD`) to prevent timezone shifting.
+- Glucose range badges in the UI (`< 70` Low, `70–140` In range, `141–180` Elevated, `> 180` High) are informational only.
+- Redis caching and BullMQ reminders are optional at runtime so the core app still works cleanly without Redis running.
+- Docker Compose configuration is provided and validated structurally; Docker Desktop is not installed on the local development machine, so container runtime was not executed locally.
 
-## Future Improvements
-
+### Future Improvements
+- Patient consent workflow / invite tokens for doctor assignments
+- Real email/SMS/push notifications triggered by the BullMQ daily reminder worker
 - Export reports to CSV or PDF
-- Configurable target glucose ranges per user
-- Email/password reset workflow
-- Docker Compose configuration for containerized local deployment
+- Configurable target glucose ranges per patient
 - End-to-end Playwright/Cypress browser tests
