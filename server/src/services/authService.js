@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const prisma = require('../config/prisma');
 const AppError = require('../utils/errors');
+const { isDemoEmail } = require('../validators/authValidator');
 
 const BCRYPT_ROUNDS = 10;
 
@@ -116,13 +117,21 @@ async function updateCurrentUser(userId, updates) {
     throw new AppError('User account not found.', 404);
   }
 
+  const demoLocked = isDemoEmail(existing.email);
+  const changingEmail = updates.email !== undefined && updates.email !== existing.email;
+  const changingPassword = updates.newPassword !== undefined;
+
+  if (demoLocked && (changingEmail || changingPassword)) {
+    throw new AppError('Demo account email and password cannot be changed.', 403);
+  }
+
   const data = {};
 
   if (updates.name !== undefined) {
     data.name = updates.name;
   }
 
-  if (updates.email !== undefined && updates.email !== existing.email) {
+  if (changingEmail) {
     const taken = await prisma.user.findUnique({
       where: { email: updates.email },
       select: { id: true },

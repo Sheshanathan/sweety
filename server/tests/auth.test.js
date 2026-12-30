@@ -138,4 +138,46 @@ describe('Authentication API', () => {
       .send({ email: validUser.email, password: 'NewPassword@456' });
     expect(newLogin.status).toBe(200);
   });
+
+  test('PUT /api/auth/me blocks email/password edits on demo accounts and enforces strict validation', async () => {
+    const demoReg = await request(app).post('/api/auth/register').send({
+      name: 'Sweety Demo',
+      email: 'demo@sweety.com',
+      password: 'Password@123',
+    });
+    const demoToken = demoReg.body.data.token;
+
+    const demoEmailEdit = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${demoToken}`)
+      .send({ email: 'other@example.com' });
+    expect(demoEmailEdit.status).toBe(403);
+
+    const demoPasswordEdit = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${demoToken}`)
+      .send({ currentPassword: 'Password@123', newPassword: 'NewPassword@456' });
+    expect(demoPasswordEdit.status).toBe(403);
+
+    const reg = await request(app).post('/api/auth/register').send(validUser);
+    const token = reg.body.data.token;
+
+    const doubleDotEmail = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ email: 'alice..walker@example.com' });
+    expect(doubleDotEmail.status).toBe(400);
+
+    const samePassword = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: validUser.password, newPassword: validUser.password });
+    expect(samePassword.status).toBe(400);
+
+    const longPassword = await request(app)
+      .put('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: validUser.password, newPassword: 'a'.repeat(73) });
+    expect(longPassword.status).toBe(400);
+  });
 });
