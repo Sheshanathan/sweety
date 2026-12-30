@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [selectedDemo, setSelectedDemo] = useState(null);
 
   const validate = () => {
     const next = {};
@@ -113,6 +114,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
+                  if (selectedDemo) setSelectedDemo(null);
                   if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
                 }}
                 autoComplete="email"
@@ -131,6 +133,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
+                    if (selectedDemo) setSelectedDemo(null);
                     if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
                   }}
                   autoComplete="current-password"
@@ -167,38 +170,53 @@ export default function LoginPage() {
             Don&apos;t have an account? <Link to="/register">Create one</Link>
           </div>
 
-          <div className="demo-hint">
-            <strong>Quick fill demo accounts:</strong>
-            <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-soft btn-sm"
-                onClick={() => {
-                  setEmail('demo@sweety.com');
-                  setPassword('Sweety@123');
-                  setErrors({});
-                  setServerError('');
-                }}
-              >
-                Fill demo patient
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  setEmail('doctor@sweety.com');
-                  setPassword('Sweety@123');
-                  setErrors({});
-                  setServerError('');
-                }}
-              >
-                Fill demo doctor
-              </button>
-            </div>
-            <span style={{ marginTop: 4 }}>
-              demo@sweety.com / doctor@sweety.com &middot; Password: Sweety@123
-            </span>
+          <div className="demo-divider">
+            <span>Try a demo account</span>
           </div>
+
+          <div className="demo-accounts-grid">
+            <button
+              type="button"
+              className={`demo-account-btn ${selectedDemo === 'PATIENT' ? 'active' : ''}`}
+              aria-pressed={selectedDemo === 'PATIENT'}
+              onClick={() => {
+                setEmail('demo@sweety.com');
+                setPassword('Sweety@123');
+                setSelectedDemo('PATIENT');
+                setErrors({});
+                setServerError('');
+              }}
+            >
+              <span className="demo-account-top">
+                <span className="demo-account-role">Patient</span>
+                {selectedDemo === 'PATIENT' && <CheckIcon size={14} />}
+              </span>
+              <span className="demo-account-email">demo@sweety.com</span>
+            </button>
+
+            <button
+              type="button"
+              className={`demo-account-btn ${selectedDemo === 'DOCTOR' ? 'active' : ''}`}
+              aria-pressed={selectedDemo === 'DOCTOR'}
+              onClick={() => {
+                setEmail('doctor@sweety.com');
+                setPassword('Sweety@123');
+                setSelectedDemo('DOCTOR');
+                setErrors({});
+                setServerError('');
+              }}
+            >
+              <span className="demo-account-top">
+                <span className="demo-account-role">Doctor</span>
+                {selectedDemo === 'DOCTOR' && <CheckIcon size={14} />}
+              </span>
+              <span className="demo-account-email">doctor@sweety.com</span>
+            </button>
+          </div>
+
+          <p className="demo-password-note">
+            Shared demo password: <code>Sweety@123</code>
+          </p>
         </div>
       </div>
     </div>
