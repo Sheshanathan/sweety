@@ -9,6 +9,10 @@ const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  redisUrl: process.env.REDIS_URL || '',
+  reportCacheTtlSeconds: Number(process.env.REPORT_CACHE_TTL_SECONDS) || 300,
+  enableReminderWorker: process.env.ENABLE_REMINDER_WORKER === 'true',
+  reminderCron: process.env.REMINDER_CRON || '0 20 * * *',
 };
 
 if (!env.jwtSecret) {

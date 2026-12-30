@@ -6,6 +6,7 @@ const {
   getPreviousMonthRange,
 } = require('../utils/date');
 const { serializeReading, sortReadingsByDateAndSlot } = require('./readingService');
+const { getCachedReport, setCachedReport } = require('./cacheService');
 
 function roundOneDecimal(value) {
   return Math.round(value * 10) / 10;
@@ -69,6 +70,9 @@ function buildDailySeries(readings) {
 }
 
 async function getDailyReport(userId, dateStr) {
+  const cached = await getCachedReport(userId, 'daily', dateStr);
+  if (cached) return cached;
+
   const dateObj = parseDateToUTC(dateStr);
 
   const rawReadings = await prisma.reading.findMany({
@@ -82,7 +86,7 @@ async function getDailyReport(userId, dateStr) {
   const sorted = sortReadingsByDateAndSlot(rawReadings, 'asc').map(serializeReading);
   const stats = calculateStats(rawReadings);
 
-  return {
+  const report = {
     type: 'daily',
     selectedDate: dateStr,
     date: dateStr,
@@ -93,9 +97,15 @@ async function getDailyReport(userId, dateStr) {
     ...stats,
     readings: sorted,
   };
+
+  await setCachedReport(userId, 'daily', dateStr, report);
+  return report;
 }
 
 async function getMonthToDateReport(userId, dateStr) {
+  const cached = await getCachedReport(userId, 'month-to-date', dateStr);
+  if (cached) return cached;
+
   const { startDate, endDate, start, end } = getMonthToDateRange(dateStr);
 
   const rawReadings = await prisma.reading.findMany({
@@ -112,7 +122,7 @@ async function getMonthToDateReport(userId, dateStr) {
   const stats = calculateStats(rawReadings);
   const dailySeries = buildDailySeries(rawReadings);
 
-  return {
+  const report = {
     type: 'month-to-date',
     selectedDate: dateStr,
     range: {
@@ -122,9 +132,15 @@ async function getMonthToDateReport(userId, dateStr) {
     ...stats,
     dailySeries,
   };
+
+  await setCachedReport(userId, 'month-to-date', dateStr, report);
+  return report;
 }
 
 async function getMonthlyReport(userId, dateStr) {
+  const cached = await getCachedReport(userId, 'monthly', dateStr);
+  if (cached) return cached;
+
   const { startDate, endDate, start, end } = getPreviousMonthRange(dateStr);
 
   const rawReadings = await prisma.reading.findMany({
@@ -141,7 +157,7 @@ async function getMonthlyReport(userId, dateStr) {
   const stats = calculateStats(rawReadings);
   const dailySeries = buildDailySeries(rawReadings);
 
-  return {
+  const report = {
     type: 'monthly',
     selectedDate: dateStr,
     range: {
@@ -151,6 +167,9 @@ async function getMonthlyReport(userId, dateStr) {
     ...stats,
     dailySeries,
   };
+
+  await setCachedReport(userId, 'monthly', dateStr, report);
+  return report;
 }
 
 module.exports = {

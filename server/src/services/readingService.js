@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const AppError = require('../utils/errors');
 const { parseDateToUTC, formatDateFromUTC } = require('../utils/date');
 const { getSlotLabel, getDuplicateSlotMessage, getSlotOrder } = require('../utils/slots');
+const { invalidateUserReports } = require('./cacheService');
 
 const MAX_READINGS_PER_DAY = 4;
 
@@ -72,6 +73,7 @@ async function createReading(userId, { date, slot, value }) {
       });
     });
 
+    await invalidateUserReports(userId);
     return serializeReading(reading);
   } catch (err) {
     if (err instanceof AppError) {
@@ -204,6 +206,7 @@ async function updateReading(userId, readingId, updates) {
       });
     });
 
+    await invalidateUserReports(userId);
     return serializeReading(updated);
   } catch (err) {
     if (err instanceof AppError) {
@@ -234,6 +237,7 @@ async function deleteReading(userId, readingId) {
     where: { id: readingId },
   });
 
+  await invalidateUserReports(userId);
   return { id: readingId };
 }
 
