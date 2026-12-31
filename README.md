@@ -124,6 +124,15 @@ sweety/
 │   │   ├── app.js
 │   │   └── server.js
 │   └── tests/
+├── screenshots/
+│   ├── Add_Reading_Patient_Portal.png
+│   ├── Assign_Doctor_Portal.png
+│   ├── Create_Account_Page.png
+│   ├── Doctor_Portal.png
+│   ├── Export_Doctor_Portal.png
+│   ├── Export_Patient_Portal.png
+│   ├── Login_Page.png
+│   └── Patient_Portal.png
 ├── docker-compose.yml
 ├── .gitignore
 └── README.md
@@ -344,13 +353,32 @@ Authorization: Bearer <jwt_token>
 - **`doctor_patients` (`DoctorPatient`)**: `id` (UUID, PK), `doctorId` (FK → `users.id`, cascade), `patientId` (FK → `users.id`, cascade), `createdAt`, unique `(doctorId, patientId)`
 - **`readings` (`Reading`)**: `id` (UUID, PK), `userId` (FK → `users.id`, cascade), `date` (`DATE`), `slot` (`ReadingSlot` enum), `value` (`INTEGER`), `createdAt`, `updatedAt`, unique `(userId, date, slot)`
 
-## Screenshots
+## Screenshots & Demo Video
 
-Run the application locally to capture and add screenshots or a 2–3 minute recording:
-- Login (with quick-fill demo cards) & Registration views
-- Post-login glucose molecule animation
-- Patient Dashboard, Reading History, Reports with Recharts trend chart, and Profile page
-- Doctor Patients view showing assigned patient reports
+**Demo Recording (Google Drive):** [Watch the Sweety walkthrough video](https://drive.google.com/file/d/1LI3qr38mU8-Nnla7EL1s5uyLLQiyXOn9/view?usp=sharing)
+
+### Authentication
+| Login Page | Create Account |
+| :---: | :---: |
+| ![Login Page](screenshots/Login_Page.png) | ![Create Account Page](screenshots/Create_Account_Page.png) |
+
+### Patient Portal
+| Dashboard | Add Reading |
+| :---: | :---: |
+| ![Patient Portal](screenshots/Patient_Portal.png) | ![Add Reading](screenshots/Add_Reading_Patient_Portal.png) |
+
+**Export Report**
+
+![Patient Export Report](screenshots/Export_Patient_Portal.png)
+
+### Doctor Portal
+| Patients Overview | Assign Patient |
+| :---: | :---: |
+| ![Doctor Portal](screenshots/Doctor_Portal.png) | ![Assign Patient](screenshots/Assign_Doctor_Portal.png) |
+
+**Export Report**
+
+![Doctor Export Report](screenshots/Export_Doctor_Portal.png)
 
 ## Notes
 
