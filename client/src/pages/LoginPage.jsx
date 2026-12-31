@@ -222,7 +222,7 @@ export default function LoginPage() {
           <p className="demo-password-note">
             {DEMO_PASSWORD
               ? 'Demo credentials filled from local VITE_DEMO_PASSWORD.'
-              : 'Use the DEMO_USER_PASSWORD configured in server/.env.'}
+              : 'Refer to README.md for the demo password setup.'}
           </p>
         </div>
       </div>

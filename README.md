@@ -247,14 +247,18 @@ docker compose up --build
 - PostgreSQL: `localhost:5432`
 - Redis: `localhost:6379`
 
-## Demo Account Credentials
+## Demo Account Credentials (Local Demo Only)
 
-Use these credentials after running `npm run db:seed` (the seed script is idempotent and assigns `demo@sweety.com` to `doctor@sweety.com`):
+> **Important:** These accounts and sample readings are **for local demo purposes only**. Never reuse demo accounts or demo passwords in production.
 
-| Role | Name | Email | Password |
+After cloning, set `DEMO_USER_PASSWORD` (minimum 8 characters) in `server/.env` and run `npm run db:seed`. The seed script is idempotent and automatically assigns `demo@sweety.com` to `doctor@sweety.com`:
+
+| Role | Name | Demo Email (Username) | Password |
 | --- | --- | --- | --- |
 | Patient | Sweety Demo | `demo@sweety.com` | Value of `DEMO_USER_PASSWORD` in `server/.env` |
 | Doctor | Dr. Sweety Care | `doctor@sweety.com` | Value of `DEMO_USER_PASSWORD` in `server/.env` |
+
+To enable one-click password auto-fill on the login page cards locally, also set the same value in `client/.env` as `VITE_DEMO_PASSWORD`.
 
 ## Continuous Integration (GitHub Actions)
 
