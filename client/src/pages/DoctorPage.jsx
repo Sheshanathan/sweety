@@ -92,7 +92,7 @@ function ReportSummaryBox({ title, report, onExportCsv, onExportPdf }) {
             </button>
             <button
               type="button"
-              className="btn btn-soft btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={onExportPdf}
               aria-label={`Save patient ${title} report as PDF`}
             >

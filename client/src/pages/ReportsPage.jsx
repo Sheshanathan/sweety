@@ -95,7 +95,7 @@ function ReportCard({ title, subtitle, report, highlight = false, onAddFirst, on
             </button>
             <button
               type="button"
-              className="btn btn-soft btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={onExportPdf}
               aria-label={`Save ${title} as PDF`}
             >
