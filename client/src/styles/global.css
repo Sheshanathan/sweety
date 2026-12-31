@@ -61,6 +61,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
 }
 
 a {
@@ -442,12 +443,18 @@ button.input-addon-right:hover {
 /* Auth Pages */
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   background: var(--bg);
+  overscroll-behavior: none;
 }
 
 .auth-hero {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   background: linear-gradient(150deg, #002b6b 0%, #004aad 54%, #1a6dd4 100%);
   color: #ffffff;
   padding: 48px 56px;
@@ -565,10 +572,13 @@ button.input-addon-right:hover {
 }
 
 .auth-form-panel {
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 36px 24px;
+  overscroll-behavior-y: contain;
 }
 
 .auth-card {
