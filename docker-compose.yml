@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sweety}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sweety_local_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-sweety_db}
     ports:
       - "5432:5432"
@@ -43,12 +43,12 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-sweety}:${POSTGRES_PASSWORD:-sweety_local_dev}@postgres:5432/${POSTGRES_DB:-sweety_db}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sweety}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-sweety_db}?schema=public
       REDIS_URL: redis://redis:6379
       REPORT_CACHE_TTL_SECONDS: 300
       ENABLE_REMINDER_WORKER: "true"
       REMINDER_CRON: "0 20 * * *"
-      JWT_SECRET: ${JWT_SECRET:-change-this-secret-before-production}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_EXPIRES_IN: 7d
       CLIENT_URL: http://localhost:5173
     ports:

@@ -214,9 +214,11 @@ npm run job:reminders
 
 ## Running with Docker Compose
 
-When Docker is installed, start PostgreSQL, Redis, the Express API, and the Nginx-served React frontend with:
+When Docker is installed, copy the root environment example, fill in strong values for `POSTGRES_PASSWORD` and `JWT_SECRET`, and start PostgreSQL, Redis, the Express API, and the Nginx-served React frontend:
 
 ```bash
+cp .env.example .env
+# Edit .env and set POSTGRES_PASSWORD and JWT_SECRET
 docker compose up --build
 ```
 
