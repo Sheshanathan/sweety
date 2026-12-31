@@ -68,13 +68,13 @@ jobs:
       - name: Apply migrations to test database
         run: npx prisma migrate deploy
 
+      - name: Generate ephemeral CI JWT secret
+        run: node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(32).toString('hex'))" >> "$GITHUB_ENV"
+
       - name: Backend syntax check
         run: |
           find src prisma -name "*.js" -print0 | xargs -0 -n1 node --check
           node -e "require('./src/app')"
-
-      - name: Generate ephemeral CI JWT secret
-        run: node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(32).toString('hex'))" >> "$GITHUB_ENV"
 
       - name: Run backend tests
         run: npm test
