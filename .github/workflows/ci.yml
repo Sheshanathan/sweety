@@ -28,7 +28,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: ci_user
-          POSTGRES_PASSWORD: ci_password
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: sweety_test
         ports:
           - 5432:5432
@@ -40,9 +40,8 @@ jobs:
 
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/sweety_test?schema=public
-      TEST_DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/sweety_test?schema=public
-      JWT_SECRET: ci-only-ephemeral-jwt-secret
+      DATABASE_URL: postgresql://ci_user@localhost:5432/sweety_test?schema=public
+      TEST_DATABASE_URL: postgresql://ci_user@localhost:5432/sweety_test?schema=public
       JWT_EXPIRES_IN: 1h
       CLIENT_URL: http://localhost:5173
 
@@ -73,6 +72,9 @@ jobs:
         run: |
           find src prisma -name "*.js" -print0 | xargs -0 -n1 node --check
           node -e "require('./src/app')"
+
+      - name: Generate ephemeral CI JWT secret
+        run: node -e "console.log('JWT_SECRET=' + require('crypto').randomBytes(32).toString('hex'))" >> "$GITHUB_ENV"
 
       - name: Run backend tests
         run: npm test

@@ -10,6 +10,8 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD || '';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -184,7 +186,7 @@ export default function LoginPage() {
               aria-pressed={selectedDemo === 'PATIENT'}
               onClick={() => {
                 setEmail('demo@sweety.com');
-                setPassword('Sweety@123');
+                setPassword(DEMO_PASSWORD);
                 setSelectedDemo('PATIENT');
                 setErrors({});
                 setServerError('');
@@ -203,7 +205,7 @@ export default function LoginPage() {
               aria-pressed={selectedDemo === 'DOCTOR'}
               onClick={() => {
                 setEmail('doctor@sweety.com');
-                setPassword('Sweety@123');
+                setPassword(DEMO_PASSWORD);
                 setSelectedDemo('DOCTOR');
                 setErrors({});
                 setServerError('');
@@ -218,7 +220,9 @@ export default function LoginPage() {
           </div>
 
           <p className="demo-password-note">
-            Shared demo password: <code>Sweety@123</code>
+            {DEMO_PASSWORD
+              ? 'Demo credentials filled from local VITE_DEMO_PASSWORD.'
+              : 'Use the DEMO_USER_PASSWORD configured in server/.env.'}
           </p>
         </div>
       </div>

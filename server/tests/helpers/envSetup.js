@@ -1,9 +1,10 @@
+const crypto = require('crypto');
 const dotenv = require('dotenv');
 
 dotenv.config({ quiet: true });
 
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'sweety-test-jwt-secret-key';
+process.env.JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 process.env.JWT_EXPIRES_IN = '1h';
 
 if (process.env.TEST_DATABASE_URL) {

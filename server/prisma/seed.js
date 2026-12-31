@@ -82,8 +82,13 @@ function buildSampleReadings(userId) {
 }
 
 async function seed() {
+  const demoPassword = process.env.DEMO_USER_PASSWORD;
+  if (!demoPassword || demoPassword.length < 8) {
+    throw new Error('DEMO_USER_PASSWORD must be set in server/.env (minimum 8 characters) before running db:seed.');
+  }
+
   const email = 'demo@sweety.com';
-  const hashedPassword = await bcrypt.hash('Sweety@123', 10);
+  const hashedPassword = await bcrypt.hash(demoPassword, 10);
 
   const demoUser = await prisma.user.upsert({
     where: { email },

@@ -180,10 +180,12 @@ Required/optional variables in `server/.env`:
 - `REPORT_CACHE_TTL_SECONDS`: Cache TTL in seconds (default: `300`)
 - `ENABLE_REMINDER_WORKER`: Set to `true` to enable the scheduled BullMQ reminder worker (requires `REDIS_URL`)
 - `REMINDER_CRON`: Cron schedule for reminders (default: `0 20 * * *`)
+- `DEMO_USER_PASSWORD`: Password assigned by `npm run db:seed` to local demo accounts (minimum 8 characters)
 
-Optional variable in `client/.env`:
+Optional variables in `client/.env`:
 
 - `VITE_API_URL`: Backend API base URL (defaults to `/api`, proxied to `http://localhost:5001` by Vite in development)
+- `VITE_DEMO_PASSWORD`: Optional local password for one-click login quick-fill (leave blank in production)
 
 > Never commit real `.env` files or secrets to version control.
 
@@ -251,8 +253,8 @@ Use these credentials after running `npm run db:seed` (the seed script is idempo
 
 | Role | Name | Email | Password |
 | --- | --- | --- | --- |
-| Patient | Sweety Demo | `demo@sweety.com` | `Sweety@123` |
-| Doctor | Dr. Sweety Care | `doctor@sweety.com` | `Sweety@123` |
+| Patient | Sweety Demo | `demo@sweety.com` | Value of `DEMO_USER_PASSWORD` in `server/.env` |
+| Doctor | Dr. Sweety Care | `doctor@sweety.com` | Value of `DEMO_USER_PASSWORD` in `server/.env` |
 
 ## Continuous Integration (GitHub Actions)
 
