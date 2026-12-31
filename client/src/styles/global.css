@@ -1776,6 +1776,41 @@ button.input-addon-right:hover {
   }
 }
 
+.report-export-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.report-export-actions .btn {
+  flex: 1;
+  min-width: 96px;
+}
+
+@media print {
+  .sidebar,
+  .mobile-topbar,
+  .header-actions,
+  .report-export-actions,
+  .toast-container,
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
+  .main-area {
+    margin-left: 0 !important;
+  }
+
+  body,
+  .page-content {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

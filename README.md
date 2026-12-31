@@ -25,6 +25,7 @@ A full-stack, responsive blood glucose tracking web application built with **Rea
   - Accurate highest, lowest, total count, and average rounded to one decimal place.
   - Empty states avoid misleading zero statistics and include a quick action to add a first reading.
   - Interactive glucose average trend chart built with **Recharts**.
+  - Free client-side **CSV & PDF export** for Daily, Month-to-Date, and Monthly reports (patient & doctor views) plus filtered CSV export on Reading History.
 - **Patients View for Doctors (Bonus)**
   - Doctors can assign/remove patients by email and inspect assigned patients' daily, month-to-date, and previous-month reports (plus trend chart) in read-only mode.
   - Strictly enforces both `DOCTOR` role and active doctor-patient assignment on the backend.
@@ -327,6 +328,5 @@ Run the application locally to capture and add screenshots or a 2–3 minute rec
 ### Future Improvements
 - Patient consent workflow / invite tokens for doctor assignments
 - Real email/SMS/push notifications triggered by the BullMQ daily reminder worker
-- Export reports to CSV or PDF
 - Configurable target glucose ranges per patient
 - End-to-end Playwright/Cypress browser tests

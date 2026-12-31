@@ -1,19 +1,22 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api, { getApiErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ReadingModal from '../components/ReadingModal';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { buildReadingsCsv, downloadCsv, slugifyFilenamePart } from '../utils/exportReport';
 import {
   SLOTS,
   getTodayDateString,
   formatReadableDate,
   getGlucoseStatus,
 } from '../utils/constants';
-import { PlusIcon, EditIcon, TrashIcon, DropletIcon, AlertIcon } from '../components/Icons';
+import { PlusIcon, EditIcon, TrashIcon, DropletIcon, AlertIcon, DownloadIcon } from '../components/Icons';
 
 const PAGE_LIMIT = 12;
 
 export default function HistoryPage() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const today = getTodayDateString();
 
@@ -32,6 +35,7 @@ export default function HistoryPage() {
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const fetchReadings = useCallback(async () => {
     setLoading(true);
@@ -92,6 +96,31 @@ export default function HistoryPage() {
 
   const hasFilters = Boolean(filterDate || filterSlot);
 
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const params = new URLSearchParams();
+      if (filterDate) params.set('date', filterDate);
+      if (filterSlot) params.set('slot', filterSlot);
+      const query = params.toString();
+      const res = await api.get(query ? `/readings?${query}` : '/readings');
+      const allReadings = res.data.data || [];
+      if (allReadings.length === 0) {
+        showToast('No readings available to export.', 'error');
+        return;
+      }
+      const csv = buildReadingsCsv(allReadings);
+      const ownerSlug = slugifyFilenamePart(user?.name || 'user');
+      const dateSuffix = filterDate || today;
+      downloadCsv(`sweety-${ownerSlug}-history-${dateSuffix}.csv`, csv);
+      showToast(`Exported ${allReadings.length} reading(s) as CSV.`);
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not export readings.'), 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -100,14 +129,25 @@ export default function HistoryPage() {
           <p className="page-subtitle">Browse, filter, edit, or delete all of your glucose readings.</p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setModalState({ open: true, mode: 'create', reading: null })}
-        >
-          <PlusIcon size={18} />
-          Add reading
-        </button>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleExportCsv}
+            disabled={exporting || loading || meta.total === 0}
+          >
+            <DownloadIcon size={17} />
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setModalState({ open: true, mode: 'create', reading: null })}
+          >
+            <PlusIcon size={18} />
+            Add reading
+          </button>
+        </div>
       </div>
 
       {error && (

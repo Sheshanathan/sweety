@@ -9,10 +9,17 @@ import {
   Tooltip,
 } from 'recharts';
 import api, { getApiErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ReadingModal from '../components/ReadingModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlucoseChartTooltip from '../components/GlucoseChartTooltip';
+import {
+  buildReportCsv,
+  buildReportFilename,
+  downloadCsv,
+  printReportPdf,
+} from '../utils/exportReport';
 import {
   getTodayDateString,
   formatReadableDate,
@@ -20,9 +27,18 @@ import {
   formatAverage,
   getGlucoseStatus,
 } from '../utils/constants';
-import { CalendarIcon, PlusIcon, DropletIcon, EditIcon, TrashIcon, AlertIcon } from '../components/Icons';
+import {
+  CalendarIcon,
+  PlusIcon,
+  DropletIcon,
+  EditIcon,
+  TrashIcon,
+  AlertIcon,
+  DownloadIcon,
+  PrinterIcon,
+} from '../components/Icons';
 
-function ReportCard({ title, subtitle, report, highlight = false, onAddFirst }) {
+function ReportCard({ title, subtitle, report, highlight = false, onAddFirst, onExportCsv, onExportPdf }) {
   const rangeText = report?.range
     ? report.range.start === report.range.end
       ? formatReadableDate(report.range.start)
@@ -42,30 +58,51 @@ function ReportCard({ title, subtitle, report, highlight = false, onAddFirst }) 
       </div>
 
       {report?.hasReadings ? (
-        <div className="report-metrics-grid">
-          <div className="mini-metric">
-            <div className="mini-metric-label">Highest</div>
-            <div className="mini-metric-value">
-              {report.highest} <span className="reading-unit">mg/dL</span>
+        <>
+          <div className="report-metrics-grid">
+            <div className="mini-metric">
+              <div className="mini-metric-label">Highest</div>
+              <div className="mini-metric-value">
+                {report.highest} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Lowest</div>
+              <div className="mini-metric-value">
+                {report.lowest} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Average</div>
+              <div className="mini-metric-value">
+                {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Readings</div>
+              <div className="mini-metric-value">{report.count}</div>
             </div>
           </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Lowest</div>
-            <div className="mini-metric-value">
-              {report.lowest} <span className="reading-unit">mg/dL</span>
-            </div>
+
+          <div className="report-export-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onExportCsv}
+              aria-label={`Export ${title} as CSV`}
+            >
+              <DownloadIcon size={14} /> CSV
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={onExportPdf}
+              aria-label={`Save ${title} as PDF`}
+            >
+              <PrinterIcon size={14} /> PDF
+            </button>
           </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Average</div>
-            <div className="mini-metric-value">
-              {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
-            </div>
-          </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Readings</div>
-            <div className="mini-metric-value">{report.count}</div>
-          </div>
-        </div>
+        </>
       ) : (
         <div className="empty-state" style={{ padding: '18px 8px' }}>
           <div className="empty-icon" style={{ width: 42, height: 42, borderRadius: 12 }}>
@@ -82,6 +119,7 @@ function ReportCard({ title, subtitle, report, highlight = false, onAddFirst }) 
 }
 
 export default function ReportsPage() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const today = getTodayDateString();
 
@@ -149,6 +187,29 @@ export default function ReportsPage() {
     setModalState({ open: true, mode: 'create', reading: null });
   };
 
+  const handleExportCsv = (title, report) => {
+    if (!report?.hasReadings) return;
+    const csv = buildReportCsv({
+      title,
+      ownerName: user?.name,
+      ownerEmail: user?.email,
+      report,
+    });
+    const filename = buildReportFilename({ report, ownerName: user?.name, extension: 'csv' });
+    downloadCsv(filename, csv);
+    showToast(`Exported ${title} as CSV.`);
+  };
+
+  const handleExportPdf = (title, report) => {
+    if (!report?.hasReadings) return;
+    printReportPdf({
+      title,
+      ownerName: user?.name,
+      ownerEmail: user?.email,
+      report,
+    });
+  };
+
   const activeChartReport = chartTab === 'monthly' ? monthlyReport : mtdReport;
   const chartSeries = activeChartReport?.dailySeries || [];
 
@@ -201,18 +262,24 @@ export default function ReportsPage() {
               report={dailyReport}
               highlight
               onAddFirst={openCreateModal}
+              onExportCsv={() => handleExportCsv('Daily Report', dailyReport)}
+              onExportPdf={() => handleExportPdf('Daily Report', dailyReport)}
             />
             <ReportCard
               title="Month-to-Date Report"
               subtitle="1st of month through selected date"
               report={mtdReport}
               onAddFirst={openCreateModal}
+              onExportCsv={() => handleExportCsv('Month-to-Date Report', mtdReport)}
+              onExportPdf={() => handleExportPdf('Month-to-Date Report', mtdReport)}
             />
             <ReportCard
               title="Monthly Report"
               subtitle="Entire previous calendar month"
               report={monthlyReport}
               onAddFirst={openCreateModal}
+              onExportCsv={() => handleExportCsv('Monthly Report', monthlyReport)}
+              onExportPdf={() => handleExportPdf('Monthly Report', monthlyReport)}
             />
           </section>
 

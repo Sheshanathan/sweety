@@ -14,15 +14,29 @@ import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlucoseChartTooltip from '../components/GlucoseChartTooltip';
 import {
+  buildReportCsv,
+  buildReportFilename,
+  downloadCsv,
+  printReportPdf,
+} from '../utils/exportReport';
+import {
   getTodayDateString,
   formatReadableDate,
   formatShortAxisDate,
   formatAverage,
   getGlucoseStatus,
 } from '../utils/constants';
-import { CalendarIcon, PlusIcon, TrashIcon, DropletIcon, AlertIcon } from '../components/Icons';
+import {
+  CalendarIcon,
+  PlusIcon,
+  TrashIcon,
+  DropletIcon,
+  AlertIcon,
+  DownloadIcon,
+  PrinterIcon,
+} from '../components/Icons';
 
-function ReportSummaryBox({ title, report }) {
+function ReportSummaryBox({ title, report, onExportCsv, onExportPdf }) {
   const rangeText = report?.range
     ? report.range.start === report.range.end
       ? formatReadableDate(report.range.start)
@@ -41,30 +55,51 @@ function ReportSummaryBox({ title, report }) {
       </div>
 
       {report?.hasReadings ? (
-        <div className="report-metrics-grid">
-          <div className="mini-metric">
-            <div className="mini-metric-label">Highest</div>
-            <div className="mini-metric-value">
-              {report.highest} <span className="reading-unit">mg/dL</span>
+        <>
+          <div className="report-metrics-grid">
+            <div className="mini-metric">
+              <div className="mini-metric-label">Highest</div>
+              <div className="mini-metric-value">
+                {report.highest} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Lowest</div>
+              <div className="mini-metric-value">
+                {report.lowest} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Average</div>
+              <div className="mini-metric-value">
+                {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
+              </div>
+            </div>
+            <div className="mini-metric">
+              <div className="mini-metric-label">Readings</div>
+              <div className="mini-metric-value">{report.count}</div>
             </div>
           </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Lowest</div>
-            <div className="mini-metric-value">
-              {report.lowest} <span className="reading-unit">mg/dL</span>
-            </div>
+
+          <div className="report-export-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onExportCsv}
+              aria-label={`Export patient ${title} report as CSV`}
+            >
+              <DownloadIcon size={14} /> CSV
+            </button>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={onExportPdf}
+              aria-label={`Save patient ${title} report as PDF`}
+            >
+              <PrinterIcon size={14} /> PDF
+            </button>
           </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Average</div>
-            <div className="mini-metric-value">
-              {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
-            </div>
-          </div>
-          <div className="mini-metric">
-            <div className="mini-metric-label">Readings</div>
-            <div className="mini-metric-value">{report.count}</div>
-          </div>
-        </div>
+        </>
       ) : (
         <p style={{ margin: 0, fontSize: '0.87rem', color: 'var(--text-muted)' }}>
           No readings recorded for this period yet.
@@ -189,6 +224,33 @@ export default function DoctorPage() {
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId) || null;
   const chartSeries = monthlyReport?.dailySeries || [];
+
+  const handleExportCsv = (title, report) => {
+    if (!selectedPatient || !report?.hasReadings) return;
+    const csv = buildReportCsv({
+      title,
+      ownerName: selectedPatient.name,
+      ownerEmail: selectedPatient.email,
+      report,
+    });
+    const filename = buildReportFilename({
+      report,
+      ownerName: selectedPatient.name,
+      extension: 'csv',
+    });
+    downloadCsv(filename, csv);
+    showToast(`Exported ${selectedPatient.name}'s ${title} as CSV.`);
+  };
+
+  const handleExportPdf = (title, report) => {
+    if (!selectedPatient || !report?.hasReadings) return;
+    printReportPdf({
+      title,
+      ownerName: selectedPatient.name,
+      ownerEmail: selectedPatient.email,
+      report,
+    });
+  };
 
   return (
     <div>
@@ -330,9 +392,24 @@ export default function DoctorPage() {
               </div>
 
               <div className="reports-grid-compact">
-                <ReportSummaryBox title="Daily" report={dailyReport} />
-                <ReportSummaryBox title="Month-to-Date" report={mtdReport} />
-                <ReportSummaryBox title="Previous Month" report={monthlyReport} />
+                <ReportSummaryBox
+                  title="Daily"
+                  report={dailyReport}
+                  onExportCsv={() => handleExportCsv('Daily Report', dailyReport)}
+                  onExportPdf={() => handleExportPdf('Daily Report', dailyReport)}
+                />
+                <ReportSummaryBox
+                  title="Month-to-Date"
+                  report={mtdReport}
+                  onExportCsv={() => handleExportCsv('Month-to-Date Report', mtdReport)}
+                  onExportPdf={() => handleExportPdf('Month-to-Date Report', mtdReport)}
+                />
+                <ReportSummaryBox
+                  title="Previous Month"
+                  report={monthlyReport}
+                  onExportCsv={() => handleExportCsv('Monthly Report', monthlyReport)}
+                  onExportPdf={() => handleExportPdf('Monthly Report', monthlyReport)}
+                />
               </div>
 
               <div style={{ marginBottom: 20 }}>
