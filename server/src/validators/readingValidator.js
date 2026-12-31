@@ -12,7 +12,7 @@ function validateUuid(id, label = 'reading ID') {
   return id;
 }
 
-function validateDateField(rawDate) {
+function validateDateField(rawDate, timeZone = undefined) {
   if (rawDate === undefined || rawDate === null || (typeof rawDate === 'string' && rawDate.trim() === '')) {
     throw new AppError('Please select a date.', 400);
   }
@@ -23,7 +23,7 @@ function validateDateField(rawDate) {
   if (!isValidDateString(dateStr)) {
     throw new AppError('Please provide a valid date in YYYY-MM-DD format.', 400);
   }
-  if (isFutureDate(dateStr)) {
+  if (isFutureDate(dateStr, timeZone)) {
     throw new AppError('Date cannot be in the future.', 400);
   }
   return dateStr;
@@ -82,17 +82,17 @@ function validateGlucoseValue(rawValue) {
   return parsed;
 }
 
-function validateCreateReading(body = {}) {
-  const date = validateDateField(body.date);
+function validateCreateReading(body = {}, timeZone = undefined) {
+  const date = validateDateField(body.date, timeZone);
   const slot = validateSlotField(body.slot);
   const value = validateGlucoseValue(body.value);
   return { date, slot, value };
 }
 
-function validateUpdateReading(body = {}) {
+function validateUpdateReading(body = {}, timeZone = undefined) {
   const updates = {};
   if (Object.prototype.hasOwnProperty.call(body, 'date')) {
-    updates.date = validateDateField(body.date);
+    updates.date = validateDateField(body.date, timeZone);
   }
   if (Object.prototype.hasOwnProperty.call(body, 'slot')) {
     updates.slot = validateSlotField(body.slot);

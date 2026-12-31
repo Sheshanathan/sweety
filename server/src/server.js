@@ -3,25 +3,26 @@ const prisma = require('./config/prisma');
 const { getRedisClient, disconnectRedis } = require('./config/redis');
 const { startReminderScheduler, stopReminderScheduler } = require('./jobs/reminderQueue');
 const app = require('./app');
+const logger = require('./utils/logger');
 
 async function startServer() {
   try {
     await prisma.$connect();
-    console.log('Connected to PostgreSQL database.');
+    logger.info('Connected to PostgreSQL database.');
 
     if (env.redisUrl) {
       getRedisClient();
       await startReminderScheduler().catch((err) => {
-        console.warn('[BullMQ] Reminder scheduler skipped:', err.message);
+        logger.warn('BullMQ reminder scheduler skipped.', { error: err.message });
       });
     }
 
     const server = app.listen(env.port, () => {
-      console.log(`Sweety API server running on http://localhost:${env.port}`);
+      logger.info('Sweety API server started.', { url: `http://localhost:${env.port}` });
     });
 
     server.on('error', async (err) => {
-      console.error('Server failed to listen:', err.message);
+      logger.error('Server failed to listen.', { error: err.message });
       await stopReminderScheduler();
       await disconnectRedis();
       await prisma.$disconnect();
@@ -40,7 +41,7 @@ async function startServer() {
     process.on('SIGINT', shutdown);
     process.on('SIGTERM', shutdown);
   } catch (err) {
-    console.error('Failed to start server:', err);
+    logger.error('Failed to start server.', { error: err.message });
     await stopReminderScheduler();
     await disconnectRedis();
     await prisma.$disconnect();

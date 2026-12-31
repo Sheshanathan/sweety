@@ -27,6 +27,14 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  try {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (timeZone) {
+      config.headers['X-Client-Timezone'] = timeZone;
+    }
+  } catch {
+    // Fallback cleanly to server local calendar date
+  }
   return config;
 });
 

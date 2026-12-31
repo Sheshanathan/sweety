@@ -14,6 +14,7 @@ import { useToast } from '../context/ToastContext';
 import ReadingModal from '../components/ReadingModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlucoseChartTooltip from '../components/GlucoseChartTooltip';
+import ReportCard from '../components/ReportCard';
 import {
   buildReportCsv,
   buildReportFilename,
@@ -34,89 +35,7 @@ import {
   EditIcon,
   TrashIcon,
   AlertIcon,
-  DownloadIcon,
-  PrinterIcon,
 } from '../components/Icons';
-
-function ReportCard({ title, subtitle, report, highlight = false, onAddFirst, onExportCsv, onExportPdf }) {
-  const rangeText = report?.range
-    ? report.range.start === report.range.end
-      ? formatReadableDate(report.range.start)
-      : `${formatReadableDate(report.range.start)} – ${formatReadableDate(report.range.end)}`
-    : '';
-
-  return (
-    <div className={`report-summary-card ${highlight ? 'highlight' : ''}`}>
-      <div>
-        <h2 className="card-title">{title}</h2>
-        <p className="card-subtitle">{subtitle}</p>
-        {rangeText && (
-          <p style={{ margin: '6px 0 0', fontSize: '0.8rem', fontWeight: 600, color: 'var(--primary)' }}>
-            {rangeText}
-          </p>
-        )}
-      </div>
-
-      {report?.hasReadings ? (
-        <>
-          <div className="report-metrics-grid">
-            <div className="mini-metric">
-              <div className="mini-metric-label">Highest</div>
-              <div className="mini-metric-value">
-                {report.highest} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Lowest</div>
-              <div className="mini-metric-value">
-                {report.lowest} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Average</div>
-              <div className="mini-metric-value">
-                {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Readings</div>
-              <div className="mini-metric-value">{report.count}</div>
-            </div>
-          </div>
-
-          <div className="report-export-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onExportCsv}
-              aria-label={`Export ${title} as CSV`}
-            >
-              <DownloadIcon size={14} /> CSV
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onExportPdf}
-              aria-label={`Save ${title} as PDF`}
-            >
-              <PrinterIcon size={14} /> PDF
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="empty-state" style={{ padding: '18px 8px' }}>
-          <div className="empty-icon" style={{ width: 42, height: 42, borderRadius: 12 }}>
-            <DropletIcon size={18} />
-          </div>
-          <p style={{ fontSize: '0.84rem' }}>No readings recorded for this period yet.</p>
-          <button type="button" className="btn btn-soft btn-sm" onClick={onAddFirst}>
-            <PlusIcon size={14} /> Add first reading
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function ReportsPage() {
   const { user } = useAuth();

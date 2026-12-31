@@ -1,6 +1,7 @@
 const prisma = require('../config/prisma');
 const { getTodayDateString, parseDateToUTC } = require('../utils/date');
 const { MAX_READINGS_PER_DAY } = require('../services/readingService');
+const logger = require('../utils/logger');
 
 async function findUsersNeedingReminders(dateStr = getTodayDateString()) {
   const dateObj = parseDateToUTC(dateStr);
@@ -38,9 +39,14 @@ async function findUsersNeedingReminders(dateStr = getTodayDateString()) {
 async function logDailyReminders(dateStr = getTodayDateString()) {
   const pending = await findUsersNeedingReminders(dateStr);
   for (const item of pending) {
-    console.log(
-      `[Reminder] ${item.date} | ${item.name} <${item.email}> has ${item.loggedCount}/${MAX_READINGS_PER_DAY} readings (${item.remaining} remaining).`
-    );
+    logger.info('Daily glucose reminder pending.', {
+      date: item.date,
+      name: item.name,
+      email: item.email,
+      loggedCount: item.loggedCount,
+      maxPerDay: MAX_READINGS_PER_DAY,
+      remaining: item.remaining,
+    });
   }
   return pending;
 }

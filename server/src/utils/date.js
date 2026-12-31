@@ -4,8 +4,35 @@ function pad2(num) {
   return String(num).padStart(2, '0');
 }
 
-function getTodayDateString() {
+function isValidTimeZone(timeZone) {
+  if (typeof timeZone !== 'string' || !timeZone.trim()) {
+    return false;
+  }
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: timeZone.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getTodayDateString(timeZone = undefined) {
   const now = new Date();
+  if (timeZone && isValidTimeZone(timeZone)) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone.trim(),
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const month = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
+    if (year && month && day) {
+      return `${year}-${month}-${day}`;
+    }
+  }
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
@@ -37,8 +64,8 @@ function formatDateFromUTC(dateObj) {
   return dateObj.toISOString().slice(0, 10);
 }
 
-function isFutureDate(dateStr) {
-  return dateStr > getTodayDateString();
+function isFutureDate(dateStr, timeZone = undefined) {
+  return dateStr > getTodayDateString(timeZone);
 }
 
 function getMonthToDateRange(dateStr) {
@@ -68,6 +95,7 @@ function getPreviousMonthRange(dateStr) {
 }
 
 module.exports = {
+  isValidTimeZone,
   getTodayDateString,
   isValidDateString,
   parseDateToUTC,

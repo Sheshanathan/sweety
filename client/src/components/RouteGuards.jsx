@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from './BrandLogo';
 
-function LoaderScreen({ message }) {
+export function LoaderScreen({ message }) {
   return (
     <div className="full-loader">
       <BrandLogo size={96} pulse />

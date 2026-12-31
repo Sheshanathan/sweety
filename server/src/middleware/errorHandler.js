@@ -1,5 +1,6 @@
 const AppError = require('../utils/errors');
 const { sendError } = require('../utils/response');
+const logger = require('../utils/logger');
 
 function notFoundHandler(req, res) {
   return sendError(res, 404, `Route not found: ${req.method} ${req.originalUrl}`);
@@ -34,9 +35,11 @@ function errorHandler(err, req, res, next) {
     return sendError(res, 400, 'Invalid input data.');
   }
 
-  if (process.env.NODE_ENV !== 'test') {
-    console.error('[Error]', err);
-  }
+  logger.error('Unhandled server error', {
+    method: req.method,
+    url: req.originalUrl,
+    error: err?.message,
+  });
 
   return sendError(res, 500, 'An unexpected server error occurred.');
 }

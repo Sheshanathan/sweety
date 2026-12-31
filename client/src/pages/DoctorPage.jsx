@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlucoseChartTooltip from '../components/GlucoseChartTooltip';
+import ReportCard from '../components/ReportCard';
 import {
   buildReportCsv,
   buildReportFilename,
@@ -32,82 +33,7 @@ import {
   TrashIcon,
   DropletIcon,
   AlertIcon,
-  DownloadIcon,
-  PrinterIcon,
 } from '../components/Icons';
-
-function ReportSummaryBox({ title, report, onExportCsv, onExportPdf }) {
-  const rangeText = report?.range
-    ? report.range.start === report.range.end
-      ? formatReadableDate(report.range.start)
-      : `${formatReadableDate(report.range.start)} – ${formatReadableDate(report.range.end)}`
-    : '';
-
-  return (
-    <div className="report-summary-card">
-      <div>
-        <h3 className="card-title">{title}</h3>
-        {rangeText && (
-          <p style={{ margin: '4px 0 0', fontSize: '0.8rem', fontWeight: 600, color: 'var(--primary)' }}>
-            {rangeText}
-          </p>
-        )}
-      </div>
-
-      {report?.hasReadings ? (
-        <>
-          <div className="report-metrics-grid">
-            <div className="mini-metric">
-              <div className="mini-metric-label">Highest</div>
-              <div className="mini-metric-value">
-                {report.highest} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Lowest</div>
-              <div className="mini-metric-value">
-                {report.lowest} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Average</div>
-              <div className="mini-metric-value">
-                {formatAverage(report.average)} <span className="reading-unit">mg/dL</span>
-              </div>
-            </div>
-            <div className="mini-metric">
-              <div className="mini-metric-label">Readings</div>
-              <div className="mini-metric-value">{report.count}</div>
-            </div>
-          </div>
-
-          <div className="report-export-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onExportCsv}
-              aria-label={`Export patient ${title} report as CSV`}
-            >
-              <DownloadIcon size={14} /> CSV
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onExportPdf}
-              aria-label={`Save patient ${title} report as PDF`}
-            >
-              <PrinterIcon size={14} /> PDF
-            </button>
-          </div>
-        </>
-      ) : (
-        <p style={{ margin: 0, fontSize: '0.87rem', color: 'var(--text-muted)' }}>
-          No readings recorded for this period yet.
-        </p>
-      )}
-    </div>
-  );
-}
 
 export default function DoctorPage() {
   const { user } = useAuth();
@@ -392,23 +318,32 @@ export default function DoctorPage() {
               </div>
 
               <div className="reports-grid-compact">
-                <ReportSummaryBox
+                <ReportCard
                   title="Daily"
+                  compact
                   report={dailyReport}
                   onExportCsv={() => handleExportCsv('Daily Report', dailyReport)}
                   onExportPdf={() => handleExportPdf('Daily Report', dailyReport)}
+                  csvAriaLabel="Export patient Daily report as CSV"
+                  pdfAriaLabel="Save patient Daily report as PDF"
                 />
-                <ReportSummaryBox
+                <ReportCard
                   title="Month-to-Date"
+                  compact
                   report={mtdReport}
                   onExportCsv={() => handleExportCsv('Month-to-Date Report', mtdReport)}
                   onExportPdf={() => handleExportPdf('Month-to-Date Report', mtdReport)}
+                  csvAriaLabel="Export patient Month-to-Date report as CSV"
+                  pdfAriaLabel="Save patient Month-to-Date report as PDF"
                 />
-                <ReportSummaryBox
+                <ReportCard
                   title="Previous Month"
+                  compact
                   report={monthlyReport}
                   onExportCsv={() => handleExportCsv('Monthly Report', monthlyReport)}
                   onExportPdf={() => handleExportPdf('Monthly Report', monthlyReport)}
+                  csvAriaLabel="Export patient Previous Month report as CSV"
+                  pdfAriaLabel="Save patient Previous Month report as PDF"
                 />
               </div>
 

@@ -17,7 +17,8 @@ const {
 } = require('../services/readingService');
 
 async function create(req, res) {
-  const input = validateCreateReading(req.body);
+  const clientTimeZone = req.headers['x-client-timezone'];
+  const input = validateCreateReading(req.body, clientTimeZone);
   const reading = await createReading(req.user.id, input);
   return sendSuccess(res, 201, 'Reading added successfully.', reading);
 }
@@ -82,7 +83,8 @@ async function getById(req, res) {
 
 async function update(req, res) {
   const readingId = validateUuid(req.params.id);
-  const updates = validateUpdateReading(req.body);
+  const clientTimeZone = req.headers['x-client-timezone'];
+  const updates = validateUpdateReading(req.body, clientTimeZone);
   const reading = await updateReading(req.user.id, readingId, updates);
   return sendSuccess(res, 200, 'Reading updated successfully.', reading);
 }

@@ -2,6 +2,7 @@ const { Queue, Worker } = require('bullmq');
 const Redis = require('ioredis');
 const env = require('../config/env');
 const { logDailyReminders } = require('./reminderService');
+const logger = require('../utils/logger');
 
 const QUEUE_NAME = 'sweety-daily-reminders';
 
@@ -36,7 +37,7 @@ async function startReminderScheduler() {
   );
 
   worker.on('failed', (job, err) => {
-    console.error(`[BullMQ] Reminder job ${job?.id} failed:`, err.message);
+    logger.error('BullMQ reminder job failed.', { jobId: job?.id, error: err.message });
   });
 
   await queue.upsertJobScheduler(
@@ -48,7 +49,7 @@ async function startReminderScheduler() {
     }
   );
 
-  console.log(`[BullMQ] Daily reminder worker started (cron: ${env.reminderCron}).`);
+  logger.info('BullMQ daily reminder worker started.', { cron: env.reminderCron });
   return { queue, worker };
 }
 

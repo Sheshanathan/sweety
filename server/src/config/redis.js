@@ -1,5 +1,6 @@
 const Redis = require('ioredis');
 const env = require('./env');
+const logger = require('../utils/logger');
 
 let client = null;
 let lastWarnAt = 0;
@@ -8,7 +9,7 @@ function warnOncePerMinute(message) {
   const now = Date.now();
   if (now - lastWarnAt > 60000 && env.nodeEnv !== 'test') {
     lastWarnAt = now;
-    console.warn(`[Redis] ${message}`);
+    logger.warn(message);
   }
 }
 
