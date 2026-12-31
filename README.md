@@ -32,18 +32,29 @@ A full-stack, responsive blood glucose tracking web application built with **Rea
 - **Redis Caching & BullMQ Reminders (Bonus)**
   - Report results are cached in Redis/Valkey (`sweety:report:<userId>:<type>:<date>`) and invalidated automatically whenever a user adds, edits, or deletes a reading. Gracefully falls back to PostgreSQL when Redis is unset or unavailable.
   - BullMQ daily reminder job checks all patients with fewer than 4 readings for the day and logs reminder entries (can also be run manually via `npm run job:reminders`).
+- **Security, Performance & Observability**
+  - HTTP security headers via `helmet` and auth rate limiting (`express-rate-limit`) on `/api/auth/login` and `/api/auth/register`.
+  - Real PostgreSQL readiness probe on `GET /api/health` (`SELECT 1`, returns `503` if disconnected).
+  - Structured JSON logger (`server/src/utils/logger.js`) and timezone-aware future-date validation via optional `X-Client-Timezone` (IANA) header with server-local fallback.
+  - Frontend root `ErrorBoundary`, `React.lazy` + `Suspense` route code splitting (separating Recharts into a lazy chunk), and shared `ReportCard` component.
+- **Continuous Integration (GitHub Actions)**
+  - Automated compile, schema, lint/syntax, test, and production build checks on every push/PR to `main` and on manual dispatch (`.github/workflows/ci.yml`).
 
 ## Tech Stack
 
-- **Backend:** Node.js, Express 5, PostgreSQL 16, Prisma ORM, bcrypt, JWT, dotenv, CORS, ioredis, BullMQ
+- **Backend:** Node.js, Express 5, PostgreSQL 16, Prisma ORM, bcrypt, JWT, dotenv, CORS, helmet, express-rate-limit, ioredis, BullMQ
 - **Testing:** Jest + Supertest (isolated `sweety_test` database), Vitest + React Testing Library (`jsdom`)
 - **Frontend:** React 19, Vite, React Router, Axios, Recharts, responsive CSS
-- **Containers:** Docker Compose (PostgreSQL 16, Redis 7, Express API, Nginx frontend)
+- **Containers & CI:** Docker Compose (PostgreSQL 16, Redis 7, Express API, Nginx frontend), GitHub Actions (`actions/checkout@v7`, `actions/setup-node@v7`)
 
 ## Project Structure
 
 ```text
 sweety/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── .env.example
 ├── client/
 │   ├── .dockerignore
 │   ├── .env.example
@@ -61,16 +72,19 @@ sweety/
 │       ├── components/
 │       │   ├── BrandLogo.jsx
 │       │   ├── ConfirmDialog.jsx
+│       │   ├── ErrorBoundary.jsx
 │       │   ├── GlucoseChartTooltip.jsx
 │       │   ├── Icons.jsx
 │       │   ├── Layout.jsx
 │       │   ├── PostLoginAnimation.css
 │       │   ├── PostLoginAnimation.jsx
 │       │   ├── ReadingModal.jsx
+│       │   ├── ReportCard.jsx
 │       │   ├── RouteGuards.jsx
 │       │   └── __tests__/
 │       │       ├── PostLoginAnimation.test.jsx
-│       │       └── ReadingModal.test.jsx
+│       │       ├── ReadingModal.test.jsx
+│       │       └── ReportCard.test.jsx
 │       ├── context/
 │       ├── pages/
 │       │   ├── DashboardPage.jsx
@@ -83,6 +97,10 @@ sweety/
 │       ├── styles/
 │       ├── test/
 │       └── utils/
+│           ├── __tests__/
+│           │   └── exportReport.test.js
+│           ├── constants.js
+│           └── exportReport.js
 ├── server/
 │   ├── .dockerignore
 │   ├── .env.example
@@ -236,6 +254,15 @@ Use these credentials after running `npm run db:seed` (the seed script is idempo
 | Patient | Sweety Demo | `demo@sweety.com` | `Sweety@123` |
 | Doctor | Dr. Sweety Care | `doctor@sweety.com` | `Sweety@123` |
 
+## Continuous Integration (GitHub Actions)
+
+Workflow file: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+
+- **Triggers:** Every `push` and `pull_request` to `main`, plus manual **`workflow_dispatch`** from GitHub's **Actions** tab.
+- **Security & reliability:** Uses `actions/checkout@v7`, `actions/setup-node@v7`, Node.js 22, least-privilege `permissions: contents: read`, concurrency cancellation, and `timeout-minutes: 10` per job.
+- **`server-check` job:** Spins up an ephemeral `postgres:16-alpine` service (`sweety_test`), installs via `npm ci`, runs `prisma validate`, `prisma generate`, `prisma migrate deploy`, `node --check` on every `.js` file under `src/` and `prisma/` plus `require('./src/app')`, and executes the full Jest suite.
+- **`client-check` job:** Runs `npm ci`, executes all Vitest + React Testing Library tests, and verifies the Vite production build (`npm run build`).
+
 ## Running Automated Tests
 
 ### Backend (Jest + Supertest)
@@ -247,9 +274,11 @@ cd server
 npm test
 ```
 
-33 tests across 6 suites covering:
+38 tests across 8 suites covering:
 - Registration, duplicate email rejection, bcrypt hashing, omitted password hashes, login, JWT auth middleware
 - Profile updates (`PUT /api/auth/me`), demo account email/password protection, strict email & password validation
+- Health DB readiness probe & `helmet` security headers
+- Calendar date, leap-year, and IANA timezone utilities
 - Reading CRUD, validation rules, future-date rejection, duplicate slot, max 4/day, concurrent requests, cross-user isolation
 - Daily, month-to-date, previous-month (including January rollover), one-decimal rounding, empty reports
 - Doctor RBAC, patient assignment/removal, duplicate assignment prevention, unassigned access blocking, query param validation
@@ -263,7 +292,7 @@ cd client
 npm test
 ```
 
-10 tests across 2 suites covering `ReadingModal` validation, create/edit submissions, duplicate-slot error rendering, `Escape` dismissal, and `PostLoginAnimation` trigger, completion, role-specific captions, and `prefers-reduced-motion` handling.
+17 tests across 4 suites covering `ReadingModal` validation/create/edit/duplicate-slot/`Escape`, `PostLoginAnimation` trigger/completion/role-specific captions/`prefers-reduced-motion`, shared `ReportCard` metrics/empty-state/export callbacks, and `exportReport` CSV escaping, formula-injection neutralization, HTML escaping, and filenames.
 
 ## API Endpoints
 
@@ -322,7 +351,7 @@ Run the application locally to capture and add screenshots or a 2–3 minute rec
 ### Assumptions
 - Self-registration allows choosing `PATIENT` or `DOCTOR` to make testing the optional doctor role straightforward; in a production healthcare deployment, doctor accounts would require admin verification and explicit patient consent.
 - Seeded demo accounts (`demo@sweety.com`, `doctor@sweety.com`) lock email and password changes in Profile so quick-fill login remains reliable for reviewers.
-- Date validation for "future date" compares `YYYY-MM-DD` strings against the server's local calendar date. Calendar dates are stored in PostgreSQL as `DATE` (no time component) and converted strictly as UTC midnight strings (`YYYY-MM-DD`) to prevent timezone shifting.
+- Date validation for "future date" uses the optional `X-Client-Timezone` (IANA) request header sent by the browser, falling back safely to the server's local calendar date if omitted or invalid. Calendar dates are stored in PostgreSQL as `DATE` (no time component) and converted strictly as UTC midnight strings (`YYYY-MM-DD`) to prevent timezone shifting.
 - Glucose range badges in the UI (`< 70` Low, `70–140` In range, `141–180` Elevated, `> 180` High) are informational only.
 - Redis caching and BullMQ reminders are optional at runtime so the core app still works cleanly without Redis running.
 - Docker Compose configuration is provided and validated structurally; Docker Desktop is not installed on the local development machine, so container runtime was not executed locally.
